@@ -100,3 +100,37 @@ ${peopleColumns.join(",")}
 Sam Lee,Friend,1998-04-23,,+1 555 010 0199,sam@example.com,"12 Park Road, Springfield",Likes green tea,,Met at college
 
 Give me the result as a downloadable .csv file saved as UTF-8. If you cannot make files, put only the CSV text in one code block so I can save it as people.csv. Do not include Sam Lee from the example.`;
+const loose = (s: string) =>
+	s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const written = (d: string) =>
+	d &&
+	new Date(`${d}T00:00:00Z`).toLocaleDateString("en", {
+		day: "numeric",
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+/** People whose card holds every searched word, in any order. */
+export function findPeople(people: Life[], life: Life[], search: string) {
+	const words = loose(search).split(/\s+/).filter(Boolean);
+	if (!words.length) return [...people];
+	const number = /^[\d\s()+.-]+$/.test(search) ? search.replace(/\D/g, "") : "";
+	return people.filter((p) => {
+		const text = loose(
+			[
+				...fields.map(([, key]) => p[key]),
+				...[p.birthday, p.anniversary, p.next].map(written),
+				...life
+					.filter((x) => x.person === p.id)
+					.flatMap((x) => [x.title, x.notes, x.location]),
+			]
+				.filter(Boolean)
+				.join("\n"),
+		);
+		return (
+			words.every((w) => text.includes(w)) ||
+			// A phone number matches however it is spaced.
+			(number.length > 2 && (p.phone || "").replace(/\D/g, "").includes(number))
+		);
+	});
+}

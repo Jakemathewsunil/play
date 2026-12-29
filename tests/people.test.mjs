@@ -3,7 +3,7 @@ import "fake-indexeddb/auto";
 import assert from "node:assert/strict";
 import test from "node:test";
 const { make } = await import("../src/life/model.ts");
-const { peopleCSV, peopleColumns, peoplePrompt, readPeople } = await import(
+const { findPeople, peopleCSV, peopleColumns, peoplePrompt, readPeople } = await import(
 	"../src/life/people-data.ts"
 );
 const d = "2026-01-01";
@@ -49,4 +49,15 @@ test("the example in the prompt can be imported", () => {
 	const [entry] = readPeople(`${header}\n${line}\n`, [], d).entries;
 	assert.equal(entry.error, "");
 	assert.equal(entry.x.address, "12 Park Road, Springfield");
+});
+test("search finds people by any detail, in any word order", () => {
+	const zoe = make("person", d, { title: "Zoë Ng", category: "Friend", birthday: "2000-02-29", phone: "+91 98765 43210" });
+	const sam = make("person", d, { title: "Sam", address: "1 High St, Leeds" });
+	const gift = make("gift", d, { title: "Red scarf", person: sam.id });
+	const find = (s) => findPeople([zoe, sam], [zoe, sam, gift], s).map((x) => x.title);
+	assert.deepEqual(find("  "), ["Zoë Ng", "Sam"]);
+	for (const s of ["zoe", "ZOË", "friend zoe", "february", "9876543210", "98765 432"])
+		assert.deepEqual(find(s), ["Zoë Ng"], s);
+	for (const s of ["leeds", "scarf", "sam high"]) assert.deepEqual(find(s), ["Sam"], s);
+	assert.deepEqual(find("zoe leeds"), []);
 });

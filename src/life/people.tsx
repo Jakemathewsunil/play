@@ -5,8 +5,12 @@ import { ArrowDownUp, Plus } from "lucide-react";
 import { Card, Chip, Cover, Head, long, short } from "../ui";
 import { create, names, rows, save } from "./model";
 import { PeopleCSV } from "./people-csv";
+import { findPeople } from "./people-data";
 export function People({ c }: { c: Context }) {
-	const [csv, showCSV] = useState(false);
+	const [csv, showCSV] = useState(false),
+		[search, find] = useState("");
+	const people = rows(c, "person"),
+		found = findPeople(people, c.life, search);
 	return (
 		<>
 			<Head
@@ -21,7 +25,11 @@ export function People({ c }: { c: Context }) {
 						<button
 							type="button"
 							className="primary"
-							onClick={() => create(c, "person")}
+							onClick={() => {
+								// Otherwise the new card could be hidden by the search.
+								find("");
+								create(c, "person");
+							}}
 						>
 							<Plus />
 							New person
@@ -30,13 +38,29 @@ export function People({ c }: { c: Context }) {
 				}
 			/>
 			{csv && <PeopleCSV c={c} close={() => showCSV(false)} />}
-			{!rows(c, "person").length && (
+			{people.length > 0 && (
+				<input
+					type="search"
+					className="peopleSearch"
+					aria-label="Search people"
+					placeholder="Search people"
+					value={search}
+					onChange={(e) => find(e.target.value)}
+				/>
+			)}
+			<p className="peopleFound" role="status">
+				{search.trim() &&
+					(found.length
+						? `${found.length} of ${people.length} people`
+						: `No one matches “${search.trim()}”.`)}
+			</p>
+			{!people.length && (
 				<Card>
 					<p>Add someone to keep birthdays, gift ideas and catch-ups together.</p>
 				</Card>
 			)}
 			<div className="grid3">
-			{rows(c, "person")
+			{found
 				.sort((a, b) => a.title.localeCompare(b.title))
 				.map((p) => {
 					const children = c.life

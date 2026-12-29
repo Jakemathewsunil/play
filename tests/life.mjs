@@ -342,6 +342,21 @@ try {
 	await page.reload();
 	await btn("Bea").waitFor();
 	console.log("People CSV export, prompt and import passed");
+	const search = page.getByLabel("Search people");
+	await search.fill("leeds bea");
+	await see("1 of 2 people");
+	assert.equal(await btn("Alex").count(), 0);
+	await btn("Bea").waitFor();
+	await page.screenshot({ path: "artifacts/people-search.png" });
+	await search.fill("zzz");
+	await see("No one matches “zzz”.");
+	await click("New person");
+	// The form loads on first use, and the page updates together with it.
+	await btn("Cancel").waitFor();
+	assert.equal(await search.inputValue(), "");
+	await click("Cancel");
+	await btn("Alex").waitFor();
+	console.log("People search passed");
 	await page.getByRole("button", { name: /Garden.*memory/ }).click();
 	await option("Linked event", { label: "Picnic" });
 	await click("Save memory");
