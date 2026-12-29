@@ -26,6 +26,7 @@ import {
 	Settings2,
 	SlidersHorizontal,
 	Star,
+	StickyNote,
 	Sunrise,
 	SwatchBook,
 	UserRound,
@@ -37,7 +38,18 @@ import type { Row } from "./local";
 // Removed from the app at the owner's request. The cloud still expects these ids
 // in a saved page order, and anything written there stays in the database.
 const retired = ["Vision Board", "Knowledge Base"];
-export const lifestyle = ["Meals", "Money", "Travel", "Household", "People"];
+// The cloud rejects page names it does not know, so Important Shit is saved
+// under the free Vision Board name. `stored` and `loaded` translate.
+const stored = (k: string) => (k === "Important Shit" ? "Vision Board" : k);
+const loaded = (k: string) => (k === "Vision Board" ? "Important Shit" : k);
+export const lifestyle = [
+	"Meals",
+	"Money",
+	"Travel",
+	"Household",
+	"People",
+	"Important Shit",
+];
 export const vision = [
 	"Your Year",
 	"Life Wheel",
@@ -72,6 +84,7 @@ const icons = {
 	Travel: Send,
 	Household: HousePlus,
 	People: Users,
+	"Important Shit": StickyNote,
 	Personalization: Settings2,
 	Calendar: CalendarDays,
 	Categories: SwatchBook,
@@ -88,6 +101,7 @@ const labels: Record<string, string> = {
 	"Your Year": "Your year",
 	"Life Wheel": "Life wheel",
 	"Bucket List": "Bucket list",
+	"Important Shit": "Important shit",
 };
 export const named = (k: string) => labels[k] || k;
 // "group" ids are also synced. Self-care reuses the old Knowledge switch.
@@ -112,7 +126,14 @@ const groups = [
 	{
 		title: "Lifestyle",
 		id: "lifeGroup",
-		pages: ["Money", "Learning", "Travel", "Household", "People"],
+		pages: [
+			"Money",
+			"Learning",
+			"Travel",
+			"Household",
+			"People",
+			"Important Shit",
+		],
 	},
 ];
 export const settings = [
@@ -131,15 +152,17 @@ export function useNavigation(rows: Row[] | undefined, save: Save) {
 		rows?.find((r) => r.id === id)?.value ?? fallback;
 	const savedOrder = read("order", defaults.join(","))
 		.split(",")
+		.map(loaded)
 		.filter((k) => defaults.includes(k));
 	const order = [
 		...defaults.filter((k) => !savedOrder.includes(k)),
 		...savedOrder,
 	];
-	const mode = (k: string) => read(`nav/${k}`, "visible");
+	const mode = (k: string) => read(`nav/${stored(k)}`, "visible");
 	const visible = order.filter((k) => mode(k) !== "hidden");
 	const recent = read("recent", "")
 		.split(",")
+		.map(loaded)
 		.filter((k) => visible.includes(k) || k === "Navigation");
 	const [asked, set] = useState(
 		location.hash.slice(1).split("/")[0].replaceAll("%20", " ") || "Home",
@@ -177,7 +200,7 @@ export function useNavigation(rows: Row[] | undefined, save: Save) {
 		if (k === "Routines") return;
 		void save(
 			"recent",
-			[k, ...recent.filter((r) => r !== k)].slice(0, 3).join(","),
+			[k, ...recent.filter((r) => r !== k)].slice(0, 3).map(stored).join(","),
 		);
 	}
 	function item(k: string) {
@@ -199,7 +222,8 @@ export function useNavigation(rows: Row[] | undefined, save: Save) {
 	function move(i: number, d: number) {
 		const copy = [...order];
 		copy.splice(i + d, 0, ...copy.splice(i, 1));
-		void save("order", [...copy, ...retired].join(","));
+		const names = [...copy, ...retired].map(stored);
+		void save("order", [...new Set(names)].join(","));
 	}
 	const pinned = visible.filter((k) => mode(k) === "pinned");
 	const inSettings = settings.includes(tab);
@@ -299,7 +323,7 @@ export function useNavigation(rows: Row[] | undefined, save: Save) {
 							aria-label={`Pin ${named(k)}`}
 							aria-pressed={mode(k) === "pinned"}
 							onClick={() =>
-								save(`nav/${k}`, mode(k) === "pinned" ? "visible" : "pinned")
+								save(`nav/${stored(k)}`, mode(k) === "pinned" ? "visible" : "pinned")
 							}
 						>
 							<Star />
@@ -308,7 +332,7 @@ export function useNavigation(rows: Row[] | undefined, save: Save) {
 							type="button"
 							aria-label={`${mode(k) === "hidden" ? "Show" : "Hide"} ${named(k)}`}
 							onClick={() =>
-								save(`nav/${k}`, mode(k) === "hidden" ? "visible" : "hidden")
+								save(`nav/${stored(k)}`, mode(k) === "hidden" ? "visible" : "hidden")
 							}
 						>
 							{mode(k) === "hidden" ? <EyeOff /> : <Eye />}

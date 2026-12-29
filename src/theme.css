@@ -2483,6 +2483,149 @@ dialog .bar > input:not([type="checkbox"]) {
 	font-size: 12.5px;
 }
 
+/* Sticky notes */
+.stickies {
+	height: calc(100dvh - 210px);
+	min-height: 420px;
+	overflow: auto;
+	background: #fff;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	isolation: isolate;
+}
+.stickies > div {
+	position: relative;
+}
+.sticky {
+	position: absolute;
+	display: flex;
+	flex-direction: column;
+	border-radius: 3px;
+	box-shadow:
+		0 1px 2px #2b1a1333,
+		0 5px 14px #2b1a1326;
+}
+.sticky.writing {
+	outline: 2px solid var(--edge);
+}
+.sticky .noteBar {
+	display: flex;
+	background: #2b1a130d;
+}
+.sticky .noteBar button {
+	width: 28px;
+	min-height: 28px;
+	justify-content: center;
+	border-radius: 3px;
+}
+.sticky .noteBar button.mover {
+	flex: 1;
+	width: auto;
+	justify-content: flex-start;
+	padding-left: 9px;
+	cursor: grab;
+	touch-action: none;
+}
+.sticky .noteBar button.mover:active {
+	cursor: grabbing;
+}
+.sticky .words {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	padding: 8px 12px 14px;
+	cursor: text;
+	user-select: none;
+	overflow-wrap: anywhere;
+}
+.sticky textarea {
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	padding: 8px 12px 14px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	resize: none;
+	outline: none;
+}
+.sticky .corner {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 22px;
+	height: 22px;
+	cursor: nwse-resize;
+	touch-action: none;
+}
+.sticky .corner::after {
+	content: "";
+	position: absolute;
+	right: 5px;
+	bottom: 5px;
+	width: 9px;
+	height: 9px;
+	border: solid var(--mute);
+	border-width: 0 2px 2px 0;
+}
+.words :is(p, li) {
+	color: var(--ink);
+	white-space: pre-wrap;
+}
+.words p {
+	margin: 0 0 8px;
+}
+.words p.faint {
+	color: var(--mute);
+}
+.words .h1 {
+	font-size: 21px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+.words .h2 {
+	font-size: 17px;
+	font-weight: 600;
+}
+.words .h3 {
+	font-weight: 600;
+}
+.words :is(ul, ol) {
+	margin: 0 0 8px;
+	padding-left: 20px;
+}
+.words li.todo {
+	list-style: none;
+	margin-left: -18px;
+}
+.words blockquote {
+	margin: 0 0 8px;
+	padding-left: 10px;
+	border-left: 3px solid var(--edge);
+}
+.words :is(code, pre) {
+	background: #2b1a1314;
+	border-radius: 4px;
+	font-size: 12.5px;
+}
+.words code {
+	padding: 1px 4px;
+}
+.words pre {
+	margin: 0 0 8px;
+	padding: 8px;
+	white-space: pre-wrap;
+}
+.words pre code {
+	padding: 0;
+	background: none;
+}
+.words hr {
+	border: 0;
+	border-top: 1px solid var(--edge);
+	margin: 8px 0;
+}
+
 @media (min-width: 801px) {
 	.compact {
 		grid-template-columns: 64px minmax(0, 1fr);
