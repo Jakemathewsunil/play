@@ -2023,6 +2023,50 @@ button.num {
 	margin: 0 0 8px;
 	padding: 0;
 	line-height: 24px;
+	max-height: 384px;
+	overflow: auto;
+}
+.thoughts li {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	padding-left: 18px;
+	border-radius: 5px;
+	cursor: grab;
+}
+.thoughts li::before {
+	content: "";
+	position: absolute;
+	left: 4px;
+	top: 9px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--ink);
+}
+.thoughts li:hover {
+	background: var(--soft);
+}
+.thoughts li > span {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.thoughts li > button {
+	width: 26px;
+	min-height: 24px;
+	padding: 0;
+	justify-content: center;
+}
+.thoughts li > svg {
+	margin-top: 4px;
+	color: var(--mute);
+}
+@media (hover: hover) {
+	.thoughts li:not(:hover, :focus-within) > :is(button, svg) {
+		opacity: 0;
+	}
 }
 .card .capture {
 	margin: 0;
@@ -2616,6 +2660,23 @@ dialog .bar > input:not([type="checkbox"]) {
 .sticky .noteBar button.mover:active {
 	cursor: grabbing;
 }
+.sticky .swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 7px 10px;
+	background: #2b1a130d;
+}
+.sticky .swatches button {
+	width: 28px;
+	min-height: 28px;
+	padding: 0;
+	border: 1px solid var(--edge);
+	border-radius: 50%;
+}
+.sticky .swatches button[aria-pressed="true"] {
+	border: 2px solid var(--ink);
+}
 .sticky .words {
 	flex: 1;
 	min-height: 0;
@@ -2625,16 +2686,79 @@ dialog .bar > input:not([type="checkbox"]) {
 	user-select: none;
 	overflow-wrap: anywhere;
 }
-.sticky textarea {
-	flex: 1;
-	min-height: 0;
-	width: 100%;
-	padding: 8px 12px 14px;
-	border: 0;
-	border-radius: 0;
-	background: none;
-	resize: none;
+.sticky .writer {
+	white-space: pre-wrap;
+	user-select: text;
 	outline: none;
+}
+.writer[data-empty="true"]::before {
+	content: attr(data-placeholder);
+	float: left;
+	height: 0;
+	color: var(--mute);
+	pointer-events: none;
+}
+.writer .sign {
+	color: var(--mute);
+}
+.writer .bold {
+	font-weight: 700;
+}
+.writer .italic {
+	font-style: italic;
+}
+.writer .strike {
+	text-decoration: line-through;
+}
+.writer .link {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.writer .code {
+	background: #2b1a1314;
+	border-radius: 4px;
+	font-size: 12.5px;
+}
+.stickies[data-over] {
+	outline: 2px dashed #3f6c94;
+	outline-offset: -2px;
+}
+.stuck {
+	font-size: 12.5px;
+}
+.inbox {
+	margin-top: 12px;
+}
+
+/* Debts */
+.debtTotals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 48px;
+}
+.debtTotals p {
+	margin: 0;
+}
+.debtTotals :is(small, b) {
+	display: block;
+}
+.debtor > p {
+	font-weight: 560;
+}
+.negative {
+	color: #8a2f17 !important;
+}
+.debtBox {
+	margin-bottom: 12px;
+}
+.capture.debtBox .quickBox input {
+	padding-right: 14px;
+}
+.debtLine {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 7px 0;
 }
 .sticky .corner {
 	position: absolute;

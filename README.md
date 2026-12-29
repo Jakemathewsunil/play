@@ -1,6 +1,6 @@
 # Play
 
-A private, single-owner life tracker: tasks, plan, habits, routines, projects, goals, life wheel, meals, money, travel, household, people and learning. It works offline, syncs between devices, shows Google Calendar events (view only), has one vision board picture at the top of Home, and turns a typed or spoken sentence into a task, event, project or goal without any AI.
+A private, single-owner life tracker: tasks, plan, habits, routines, projects, goals, life wheel, meals, money and debts, travel, household, people and learning. It works offline, syncs between devices, shows Google Calendar events (view only), has one vision board picture at the top of Home, and turns a typed or spoken sentence into a task, event, project or goal without any AI.
 
 **Coding agents: follow [AGENTS.md](AGENTS.md) from top to bottom.** It rebuilds and hosts the whole app.
 

@@ -17,7 +17,7 @@ const daily = new RegExp(
 	`^(change|log|check|payment)/${uuid}/\\d{4}-\\d{2}-\\d{2}$`,
 );
 const record = new RegExp(
-	`^(file|category|task|project|event|habit|routine|goal|challenge|area|rating|board|tile|bucket|plan|review|meal|transaction|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory|skill|skillLog|page|revision)/${uuid}$`,
+	`^(file|category|task|project|event|habit|routine|goal|challenge|area|rating|board|tile|bucket|plan|review|meal|transaction|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory|debtor|debt|skill|skillLog|page|revision)/${uuid}$`,
 );
 const known = (id: string) =>
 	setting.test(id) || daily.test(id) || record.test(id);

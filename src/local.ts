@@ -91,7 +91,7 @@ export class Local extends Dexie {
 				const value =
 					copy !== id &&
 					local.value &&
-					/^(task|event|habit|routine|project|goal|challenge|area|rating|board|tile|bucket|plan|review|meal|transaction|payment|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory)\//.test(
+					/^(task|event|habit|routine|project|goal|challenge|area|rating|board|tile|bucket|plan|review|meal|transaction|payment|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory|debtor|debt)\//.test(
 						id,
 					)
 						? JSON.stringify({ ...JSON.parse(local.value), id: copy })

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
 	BringToFront,
 	GripHorizontal,
+	Palette,
 	Plus,
 	SendToBack,
 	Trash2,
@@ -9,7 +10,10 @@ import {
 import type { Context } from "../work";
 import { type Doc, make } from "../vision/model";
 import { Head } from "../ui";
+import { Inbox, plain, thought } from "../inbox";
+import type { Item } from "../product";
 import { Markdown } from "./markdown";
+import { Write } from "./write";
 type Note = Doc<"tile">;
 type Box = Pick<Note, "x" | "y" | "w" | "h">;
 // Sticky notes are stored as board items under one fixed board id, because the
@@ -20,6 +24,17 @@ const board = "board/00000000-0000-4000-8000-000000000002";
 const unit = 14,
 	across = 120,
 	down = 114;
+// The pastels from theme.css, as plain values because the cloud stores those.
+const colors = [
+	["Yellow", "#f1efcd"],
+	["Sand", "#eee2ce"],
+	["Pink", "#f0dedd"],
+	["Lilac", "#eadfe9"],
+	["Blue", "#dfe9f2"],
+	["Mint", "#d8eae0"],
+	["Green", "#dfe7d2"],
+	["Cream", "#fcfaf4"],
+];
 const between = (n: number, a: number, b: number) =>
 	Math.min(b, Math.max(a, n));
 const place = (b: Box): Box => ({
@@ -52,7 +67,14 @@ export function restack(notes: Note[], id: string, way: 1 | -1) {
 }
 export function Sticky({ c }: { c: Context }) {
 	const view = useRef<HTMLDivElement>(null);
-	const [editing, edit] = useState("");
+	const [editing, edit] = useState(""),
+		[over, hover] = useState(false),
+		[message, say] = useState("");
+	useEffect(() => {
+		if (!message) return;
+		const t = setTimeout(() => say(""), 6000);
+		return () => clearTimeout(t);
+	}, [message]);
 	const notes = c.docs
 		.filter((d): d is Note => d.kind === "tile" && d.board === board)
 		.sort((a, b) => a.layer - b.layer || a.created.localeCompare(b.created));
@@ -73,27 +95,51 @@ export function Sticky({ c }: { c: Context }) {
 			}
 		});
 	}
-	function insert() {
+	function note(p: Partial<Note>, at?: { x: number; y: number }) {
 		const el = view.current;
-		if (!el) return;
 		const shift = (notes.length % 6) * 2;
-		const note = make("tile", c.today, {
+		const from = at ?? {
+			x: el ? (el.scrollLeft + el.clientWidth / 2) / unit - 12 + shift : 0,
+			y: el ? (el.scrollTop + el.clientHeight / 2) / unit - 11 + shift : 0,
+		};
+		return make("tile", c.today, {
 			board,
 			title: "Sticky note",
 			color: "#f1efcd",
 			layer: (notes.at(-1)?.layer ?? 0) + 1,
-			...whole(
-				place({
-					x: (el.scrollLeft + el.clientWidth / 2) / unit - 12 + shift,
-					y: (el.scrollTop + el.clientHeight / 2) / unit - 11 + shift,
-					w: 17,
-					h: 15,
-				}),
-			),
+			...whole(place({ ...from, w: 17, h: 15 })),
+			...p,
 		});
+	}
+	function insert() {
+		const x = note({});
 		c.run(async () => {
-			await c.db.save(note.id, JSON.stringify(note));
-			edit(note.id);
+			await c.db.save(x.id, JSON.stringify(x));
+			edit(x.id);
+		});
+	}
+	/** Turns a thought into a note. It leaves the inbox unless it holds more. */
+	function stick(id: string, at?: { x: number; y: number }) {
+		const { db } = c;
+		c.run(async () => {
+			const kept = await db.transaction("rw", db.rows, db.queue, async () => {
+				const value = (await db.rows.get(id))?.value;
+				if (!value) throw Error("That thought is no longer in your inbox.");
+				const t: Item = JSON.parse(value);
+				const x = note(
+					{ notes: [t.title, t.notes].filter(Boolean).join("\n\n") },
+					at,
+				);
+				await db.save(x.id, JSON.stringify(x));
+				if (!plain(t)) return true;
+				await db.save(id, null);
+				return false;
+			});
+			say(
+				kept
+					? "Added a sticky note. The task has other details, so it stays in your inbox."
+					: "Moved to a sticky note.",
+			);
 		});
 	}
 	return (
@@ -101,7 +147,7 @@ export function Sticky({ c }: { c: Context }) {
 			<Head
 				title="Important shit"
 				sub="Sticky notes for whatever you can’t forget."
-				info="Click a note to write. Markdown works: **bold**, *italic*, # heading, - list. Drag a note to move it and drag its corner to resize it."
+				info="Click a note to write. Markdown works: **bold**, *italic*, # heading, - list, [] to-do. Drag a note to move it and drag its corner to resize it. Drag a thought from Empty your head onto the board to make it a note."
 				right={
 					<button type="button" className="primary" onClick={insert}>
 						<Plus />
@@ -109,7 +155,34 @@ export function Sticky({ c }: { c: Context }) {
 					</button>
 				}
 			/>
-			<section className="stickies" aria-label="Sticky notes" ref={view}>
+			<section
+				className="stickies"
+				aria-label="Sticky notes"
+				ref={view}
+				data-over={over || undefined}
+				onDragOver={(e) => {
+					if (!e.dataTransfer.types.includes(thought)) return;
+					e.preventDefault();
+					e.dataTransfer.dropEffect = "move";
+					hover(true);
+				}}
+				onDragLeave={(e) => {
+					if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+						hover(false);
+				}}
+				onDrop={(e) => {
+					hover(false);
+					const id = e.dataTransfer.getData(thought);
+					if (!id) return;
+					e.preventDefault();
+					const box = e.currentTarget.firstElementChild?.getBoundingClientRect();
+					if (box)
+						stick(id, {
+							x: (e.clientX - box.left) / unit - 2,
+							y: (e.clientY - box.top) / unit - 1,
+						});
+				}}
+			>
 				<div style={{ width: across * unit, height: down * unit }}>
 					{notes.map((n, i) => (
 						<Paper
@@ -137,6 +210,10 @@ export function Sticky({ c }: { c: Context }) {
 					))}
 				</div>
 			</section>
+			<p className="stuck" role="status">
+				{message}
+			</p>
+			<Inbox c={c} stick={(t) => stick(t.id)} />
 		</>
 	);
 }
@@ -161,7 +238,8 @@ function Paper({
 	back?: Note[];
 	stack: (order: Note[]) => void;
 }) {
-	const [draft, set] = useState<Box>();
+	const [draft, set] = useState<Box>(),
+		[painting, paint] = useState(false);
 	const moved = useRef(false);
 	useEffect(() => set(undefined), [x.x, x.y, x.w, x.h]);
 	const at = draft ?? x;
@@ -277,6 +355,16 @@ function Paper({
 				<button
 					type="button"
 					className="plain"
+					aria-label={`Change color of ${name}`}
+					title="Color"
+					aria-expanded={painting}
+					onClick={() => paint(!painting)}
+				>
+					<Palette />
+				</button>
+				<button
+					type="button"
+					className="plain"
 					aria-label={`Send ${name} backward`}
 					title="Send backward"
 					disabled={!back}
@@ -307,6 +395,29 @@ function Paper({
 					<Trash2 />
 				</button>
 			</div>
+			{painting && (
+				<fieldset
+					className="swatches"
+					aria-label={`Color of ${name}`}
+					onMouseDown={(e) => editing && e.preventDefault()}
+				>
+					{colors.map(([label, color]) => (
+						<button
+							type="button"
+							className="plain"
+							key={color}
+							aria-label={label}
+							title={label}
+							aria-pressed={x.color.toLowerCase() === color}
+							style={{ background: color }}
+							onClick={() => {
+								save(() => ({ color }));
+								paint(false);
+							}}
+						/>
+					))}
+				</fieldset>
+			)}
 			{editing ? (
 				<Write x={x} save={save} close={() => edit(false)} />
 			) : (
@@ -352,71 +463,5 @@ function Paper({
 				onPointerDown={(e) => drag(e, true)}
 			/>
 		</article>
-	);
-}
-function Write({
-	x,
-	save,
-	close,
-}: {
-	x: Note;
-	save: (patch: (old: Note) => Partial<Note>) => void;
-	close: () => void;
-}) {
-	const [value, type] = useState(x.notes);
-	const latest = useRef(value),
-		known = useRef(x.notes),
-		timer = useRef(0);
-	function flush() {
-		clearTimeout(timer.current);
-		if (latest.current === known.current) return;
-		const mine = latest.current,
-			before = known.current;
-		known.current = mine;
-		save((old) => {
-			if (old.notes === before || old.notes === mine) return { notes: mine };
-			// Changed on another device meanwhile: keep both texts.
-			const notes = `${old.notes}\n\n---\n\n${mine}`;
-			known.current = notes;
-			if (latest.current === mine) {
-				latest.current = notes;
-				type(notes);
-			}
-			return { notes };
-		});
-	}
-	const finish = useRef(flush);
-	finish.current = flush;
-	useEffect(() => {
-		const leave = () => finish.current();
-		addEventListener("pagehide", leave);
-		return () => {
-			removeEventListener("pagehide", leave);
-			leave();
-		};
-	}, []);
-	return (
-		<textarea
-			// biome-ignore lint/a11y/noAutofocus: opened by a click on the note
-			autoFocus
-			aria-label="Note text"
-			placeholder="Write something. Markdown works."
-			maxLength={20000}
-			value={value}
-			onFocus={(e) =>
-				e.target.setSelectionRange(e.target.value.length, e.target.value.length)
-			}
-			onChange={(e) => {
-				type(e.target.value);
-				latest.current = e.target.value;
-				clearTimeout(timer.current);
-				timer.current = window.setTimeout(() => finish.current(), 500);
-			}}
-			onBlur={(e) => {
-				// Switching windows also blurs; keep writing in that case.
-				if (document.activeElement !== e.target) close();
-			}}
-			onKeyDown={(e) => e.key === "Escape" && close()}
-		/>
 	);
 }

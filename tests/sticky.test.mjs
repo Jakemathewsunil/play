@@ -9,6 +9,9 @@ const { Local } = await import("../src/local.ts");
 const { make } = await import("../src/vision/model.ts");
 const { Markdown } = await import("../src/life/markdown.tsx");
 const { restack } = await import("../src/life/sticky.tsx");
+const { enter } = await import("../src/life/write.tsx");
+const { plain } = await import("../src/inbox.tsx");
+const { fresh } = await import("../src/product.ts");
 const html = (s) =>
 	renderToStaticMarkup(createElement(Markdown, null, s));
 test("The cloud accepts sticky notes at every limit, edits and deletes", async () => {
@@ -64,4 +67,33 @@ test("Markdown", () => {
 	assert.equal(html("snake_case_name 2 * 3 * 4"), "<p>snake_case_name 2 * 3 * 4</p>");
 	assert.match(html("[x](https://a.co) https://b.co."), /href="https:\/\/a.co".*href="https:\/\/b.co".*<\/a>\./);
 	assert.doesNotMatch(html("[x](javascript:alert(1)) <img src=x onerror=1>"), /<a|<img/);
+});
+test("Markdown without the space after the mark", () => {
+	assert.equal(html("#Rent"), '<p class="h1">Rent</p>');
+	assert.equal(html("-milk\n•eggs\n*bread"), "<ul><li>milk</li><li>eggs</li><li>bread</li></ul>");
+	assert.equal(html("1.one\n2.two"), '<ol start="1"><li>one</li><li>two</li></ol>');
+	assert.equal(html("[] a\n[x] b"), '<ul><li class="todo">☐ a</li><li class="todo">☑ b</li></ul>');
+	assert.equal(html("- a\n1. b"), '<ul><li>a</li></ul><ol start="1"><li>b</li></ol>');
+	for (const s of ["-5 degrees", "#1 thing", "1.5 kg", "*soon* maybe", "--", "3.", "+91 98"])
+		assert.doesNotMatch(html(s), /<li|class="h/, s);
+	assert.match(html("[x](https://a.co)"), /<a /);
+});
+test("Enter continues a list and ends it on an empty point", () => {
+	const at = (s) => enter(s, s.length, s.length)[0];
+	assert.equal(at("- milk"), "- milk\n- ");
+	assert.equal(at("- milk\n- "), "- milk\n");
+	assert.equal(at("9. a"), "9. a\n10. ");
+	assert.equal(at("- [x] a"), "- [x] a\n- [ ] ");
+	assert.equal(at("- [ ] "), "");
+	assert.equal(at("[] a"), "[] a\n[ ] ");
+	assert.equal(at("hello"), "hello\n");
+	assert.deepEqual(enter("- ab", 3, 3), ["- a\n- b", 6]);
+	assert.deepEqual(enter("", 0, 0), ["\n", 1]);
+});
+test("Only a thought that is just words is replaced by its note", () => {
+	const t = { ...fresh("task", "2026-12-29"), title: "a", notes: "b" };
+	assert.equal(plain(t), true);
+	assert.equal(plain({ ...t, house: "", goal: "", completedOn: "" }), true);
+	assert.equal(plain({ ...t, priority: "High" }), false);
+	assert.equal(plain({ ...t, steps: [{ id: "1", title: "x", done: false, date: "" }] }), false);
 });

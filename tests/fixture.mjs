@@ -39,6 +39,7 @@ grant usage on schema auth,storage to authenticated;grant all on storage.objects
 	await sql.exec(
 		await readFile("supabase/migrations/0006_knowledge.sql", "utf8"),
 	);
+	await sql.exec(await readFile("supabase/migrations/0007_debts.sql", "utf8"));
 	await sql.exec(
 		`insert into play_private.owner(google_sub,email) values('subject','owner@example.org'); set role authenticated;set test.uid='${other}'`,
 	);

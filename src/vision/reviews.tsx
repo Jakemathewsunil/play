@@ -1,11 +1,11 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { Flag } from "lucide-react";
 import { HabitGrid } from "../habits";
+import { Triage } from "../inbox";
 import type { Context } from "../work";
 import {
 	Cap,
 	Card,
-	Capture,
 	Chip,
 	Cover,
 	Emoji,
@@ -25,8 +25,6 @@ import {
 } from "../ui";
 import {
 	add,
-	fresh,
-	type Item,
 	states,
 	week,
 	dates,
@@ -274,19 +272,6 @@ function Review({
 		</>
 	);
 }
-function letGo(c: Context, t: Item) {
-	if (
-		!confirm(
-			t.occurrence
-				? `Skip “${t.title}” this time?`
-				: `Let go of “${t.title}”? This deletes the task.`,
-		)
-	)
-		return;
-	c.run(() =>
-		t.occurrence ? c.update(t, { skip: true }) : c.db.save(t.id, null),
-	);
-}
 export function Reset({ c }: { c: Context }) {
 	const [d, set] = useState(c.today);
 	const start = week(d, c.start),
@@ -299,9 +284,6 @@ export function Reset({ c }: { c: Context }) {
 	const finished = planned.filter(done),
 		open = planned.filter((t) => !done(t));
 	const chores = planned.filter((t) => t.house);
-	const inbox = c.tasks
-		.filter((t) => !done(t) && !t.start && !t.due)
-		.sort((a, b) => b.created.localeCompare(a.created));
 	const steps = all(c, "goal")
 		.map((g) => ({
 			g,
@@ -313,28 +295,6 @@ export function Reset({ c }: { c: Context }) {
 		}))
 		.filter((x) => x.n);
 	const next = add(week(c.today, c.start), 6);
-	// biome-ignore lint/correctness/noComponentHookFactories: it holds no state
-	const Row = ({ t, action }: { t: Item; action: string }) => (
-		<div className="triage">
-			<Emoji>{emoji(t.title, "🌙")}</Emoji>
-			<div>
-				<p>{t.title}</p>
-				<small>
-					{t.start || t.due
-						? `Planned for ${dayName(t.start || t.due)} ${short(t.start || t.due)}`
-						: "On your mind"}
-				</small>
-				<div className="bar">
-					<button type="button" onClick={() => letGo(c, t)}>
-						Let go
-					</button>
-					<button type="button" className="primary" onClick={() => c.open(t)}>
-						{action}
-					</button>
-				</div>
-			</div>
-		</div>
-	);
 	return (
 		<>
 			<Head
@@ -358,76 +318,40 @@ export function Reset({ c }: { c: Context }) {
 				)}
 			</div>
 			<Cap>Your reset</Cap>
-			<div className="grid3">
-				<Card
-					title="Tidy up"
-					right={
-						<>
-							<small>
-								{chores.filter(done).length} of {chores.length}
-							</small>
-							<Track
-								label="Chores done"
-								value={chores.filter(done).length}
-								max={chores.length}
-							/>
-						</>
-					}
-				>
-					{!chores.length && (
-						<p>Chores from Household that fall in this week show up here.</p>
-					)}
-					{chores.map((t) => (
-						<div className="soft" key={key(t)}>
-							<Tick
-								on={done(t)}
-								label={`${done(t) ? "Reopen" : "Complete"} ${t.title}`}
-								toggle={() =>
-									c.run(() =>
-										c.update(t, { status: done(t) ? states[0] : states[2] }),
-									)
-								}
-							/>
-							<span className={done(t) ? "checked" : ""}>{t.title}</span>
-							<small>{dayName(t.start || t.due)}</small>
-						</div>
-					))}
-				</Card>
-				<Card title="Empty your head" className="graph">
-					<ul className="thoughts">
-						{inbox.slice(0, 8).map((t) => (
-							<li key={key(t)}>{t.title}</li>
-						))}
-					</ul>
-					<Capture
-						save={async (title) => {
-							const x = { ...fresh("task", c.today), title };
-							await c.db.save(x.id, JSON.stringify(x));
-						}}
-					/>
-				</Card>
-				<Card
-					title="Clear your inbox"
-					right={<small>{inbox.length} left</small>}
-				>
-					{!inbox.length && <p>Your inbox is clear.</p>}
-					{inbox.slice(0, 1).map((t) => (
-						<Row key={key(t)} t={t} action="Make a plan" />
-					))}
-					{inbox.length > 1 && <h3 className="cap">Up next</h3>}
-					{inbox.slice(1, 4).map((t) => (
-						<button
-							type="button"
-							className="plain line"
-							key={key(t)}
-							onClick={() => c.open(t)}
-						>
-							{t.title}
-						</button>
-					))}
-					{inbox.length > 4 && <small>and {inbox.length - 4} more</small>}
-				</Card>
-			</div>
+			<Card
+				title="Tidy up"
+				right={
+					<>
+						<small>
+							{chores.filter(done).length} of {chores.length}
+						</small>
+						<Track
+							label="Chores done"
+							value={chores.filter(done).length}
+							max={chores.length}
+						/>
+					</>
+				}
+			>
+				{!chores.length && (
+					<p>Chores from Household that fall in this week show up here.</p>
+				)}
+				{chores.map((t) => (
+					<div className="soft" key={key(t)}>
+						<Tick
+							on={done(t)}
+							label={`${done(t) ? "Reopen" : "Complete"} ${t.title}`}
+							toggle={() =>
+								c.run(() =>
+									c.update(t, { status: done(t) ? states[0] : states[2] }),
+								)
+							}
+						/>
+						<span className={done(t) ? "checked" : ""}>{t.title}</span>
+						<small>{dayName(t.start || t.due)}</small>
+					</div>
+				))}
+			</Card>
 			<Cap>
 				{current ? "This week" : "That week"} <small>{span(start, end)}</small>
 			</Cap>
@@ -449,7 +373,7 @@ export function Reset({ c }: { c: Context }) {
 						</div>
 					)}
 					{open.slice(0, 2).map((t) => (
-						<Row key={key(t)} t={t} action="Pick a day" />
+						<Triage key={key(t)} c={c} t={t} action="Pick a day" />
 					))}
 					{steps.length > 0 && (
 						<div className="chips">

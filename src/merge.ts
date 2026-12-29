@@ -12,7 +12,7 @@ export function merge(
 		return normalize(local) === normalize(remote) ? remote : undefined;
 	}
 	if (
-		!/^(task|event|change|project|habit|routine|goal|challenge|area|rating|board|tile|bucket|plan|meal|transaction|payment|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory)\//.test(
+		!/^(task|event|change|project|habit|routine|goal|challenge|area|rating|board|tile|bucket|plan|meal|transaction|payment|budget|saving|contribution|bill|subscription|trip|activity|pack|person|contact|meetup|gift|memory|debtor|debt)\//.test(
 			id,
 		) ||
 		!local ||

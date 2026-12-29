@@ -4,7 +4,7 @@ Goal: the same app, built from this repository as it is. Do not redesign it, upg
 
 First ask the owner which case applies:
 
-- **A. Restore the site only.** The existing Supabase project still works. Do steps 1, 2 and 5. Never run the migrations again, and never delete the database or the browser's data.
+- **A. Restore the site only.** The existing Supabase project still works. Do steps 1, 2 and 5. Never run migrations `0001` to `0006` again, and never delete the database or the browser's data.
 - **B. Start from nothing.** Do every step.
 
 ## What only the owner can do
@@ -38,7 +38,7 @@ Copy `.env.example` to `.env.local` and fill in the Supabase project URL and the
 ## 3. Supabase (case B)
 
 1. Create a new, empty project on the free plan.
-2. Run `supabase/migrations/0001` to `0006` in order, once each. This also creates the private `play` storage bucket and its rules.
+2. Run `supabase/migrations/0001` to `0007` in order, once each. This also creates the private `play` storage bucket and its rules.
 3. Run step 1 of `supabase/owner.sql` with the owner's Google address.
 4. Authentication > Hooks: enable **Before User Created** with the Postgres function `public.play_signup`. It turns away everyone but the owner.
 5. In Google Cloud, set up the consent screen, then create an OAuth client of type Web application. Its redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`. Only the basic email and profile scopes are needed.

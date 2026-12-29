@@ -32,6 +32,7 @@ import {
 	occurrences,
 } from "./money";
 import { ImportCSV } from "./import";
+import { Debts } from "./debts";
 export function Metrics({ values }: { values: Record<string, string> }) {
 	return (
 		<div className="metrics">
@@ -533,6 +534,8 @@ export function Money({ c }: { c: Context }) {
 			</div>
 		</Card>
 	);
+	if (view === "Debts")
+		return <Debts c={c} close={() => set("Overview")} />;
 	return (
 		<>
 			<Head
@@ -574,6 +577,7 @@ export function Money({ c }: { c: Context }) {
 						"Savings",
 						"Bills",
 						"Subscriptions",
+						"Debts",
 						"CSV import",
 					]}
 					value={view}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 // A small Markdown reader for sticky notes. It builds React elements, never
 // HTML, so nothing typed in a note can run as code.
-const inline =
+export const inline =
 	/(`[^`\n]+`)|(\*\*(?=\S)[^\n]+?\*\*|__(?=\S)[^\n]+?__)|(~~(?=\S)[^\n]+?~~)|(\*(?=[^\s*])[^*\n]+\*|(?<!\w)_(?=[^\s_])[^_\n]+_(?!\w))|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)|(https?:\/\/[^\s<>]*[^\s<>.,;:!?)'"])/;
 function text(s: string): ReactNode[] {
 	const out: ReactNode[] = [];
@@ -28,11 +28,13 @@ function text(s: string): ReactNode[] {
 	if (rest) out.push(rest);
 	return out;
 }
-const fence = /^\s*```/,
-	heading = /^(#{1,6})\s+(.+)$/,
-	rule = /^\s*([-*_])(\s*\1){2,}\s*$/,
-	quote = /^\s*>\s?/,
-	item = /^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/;
+export const fence = /^\s*```/;
+// The space after a mark is often left out, so "#Rent" and "-milk" count too.
+export const heading = /^(#{1,6})(?:\s+|(?=\p{L}))(.+)$/u;
+export const rule = /^\s*([-*_])(\s*\1){2,}\s*$/;
+export const quote = /^\s*>\s?/;
+export const item =
+	/^(\s*)(?:([-+•](?=[\s\p{L}[*`])|\*(?=\s|\p{L}[^*]*$)|\d{1,9}[.)](?=\s|\p{L}))\s*|(?=\[[ xX]?\]\s))(.*)$/u;
 const starts = (s: string) =>
 	[fence, heading, rule, quote, item].some((r) => r.test(s));
 function list(lines: string[], key: number): ReactNode {
@@ -47,10 +49,10 @@ function list(lines: string[], key: number): ReactNode {
 		else items.at(-1)?.under.push(line);
 	}
 	const body = items.map((x, i) => {
-		const box = /^\[([ xX])\]\s+(.*)$/.exec(x.body);
+		const box = /^\[([ xX]?)\]\s+(.*)$/.exec(x.body);
 		return (
 			<li key={i} className={box ? "todo" : undefined}>
-				{box && (box[1] === " " ? "☐ " : "☑ ")}
+				{box && (!box[1].trim() ? "☐ " : "☑ ")}
 				{text(box ? box[2] : x.body)}
 				{x.under.length > 0 && list(x.under, 0)}
 			</li>
@@ -108,9 +110,20 @@ export function Markdown({ children }: { children: string }) {
 					</Markdown>
 				</blockquote>,
 			);
-		else if (item.test(line))
-			out.push(list(take((s) => item.test(s) && !rule.test(s)), key));
-		else {
+		else if (item.test(line)) {
+			const numbered = /^\d/.test(line);
+			out.push(
+				list(
+					take(
+						(s) =>
+							item.test(s) &&
+							!rule.test(s) &&
+							(/^\s/.test(s) || /^\d/.test(s) === numbered),
+					),
+					key,
+				),
+			);
+		} else {
 			i++;
 			const more = take((s) => !!s.trim() && !starts(s));
 			out.push(<p key={key}>{text([line, ...more].join("\n"))}</p>);

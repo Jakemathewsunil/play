@@ -38,6 +38,37 @@ try {
 	assert.equal(await rent.locator("a").getAttribute("href"), "https://example.com");
 	console.log("Add, write and Markdown passed");
 
+	// Formatting shows while writing, and the text stays exactly as typed.
+	await btn("Add sticky note").click();
+	await text.waitFor();
+	await page.keyboard.type("#List");
+	await page.keyboard.press("Enter");
+	await page.keyboard.type("- **milk**");
+	await page.keyboard.press("Enter");
+	await page.keyboard.type("eggs");
+	await page.keyboard.press("Enter");
+	await page.keyboard.press("Enter");
+	await page.keyboard.type("end");
+	assert.equal(await text.evaluate((e) => e.textContent), "#List\n- **milk**\n- eggs\nend");
+	assert.equal(await text.locator(".bold").innerText(), "milk");
+	assert.equal(await text.locator(".h1").innerText(), "#List");
+	await page.keyboard.press("ArrowUp");
+	await page.keyboard.press("End");
+	await page.keyboard.type("!");
+	assert.equal(await text.evaluate((e) => e.textContent), "#List\n- **milk**\n- eggs!\nend");
+	await page.keyboard.press("Control+z");
+	assert.equal(await text.evaluate((e) => e.textContent), "#List\n- **milk**\n- eggs\nend");
+	await page.keyboard.press("Control+y");
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("Backspace");
+	assert.equal(await text.evaluate((e) => e.textContent), "");
+	await page.keyboard.type("<b>x</b>");
+	assert.equal(await text.locator("b").count(), 0);
+	await text.press("Escape");
+	page.once("dialog", (d) => d.accept());
+	await btn("Delete <b>x</b>").click();
+	console.log("Writing Markdown live passed");
+
 	// Drag by the text, then by the strip. Neither may open the editor.
 	let a = await rent.boundingBox();
 	await drag({ x: a.x + 100, y: a.y + 140 }, -200, -60);
@@ -111,6 +142,60 @@ try {
 	await btn("Delete Call mum today!").click();
 	await note("Call mum today!").waitFor({ state: "detached" });
 	console.log("Leaving, keyboard and delete passed");
+
+	// Each colour is saved and stays readable, also while writing.
+	await page.addScriptTag({ content: axe.source });
+	const paper = () => rent.evaluate((e) => getComputedStyle(e).backgroundColor);
+	const seen = new Set();
+	for (const color of ["Sand", "Pink", "Lilac", "Blue", "Mint", "Green", "Cream", "Yellow", "Blue"]) {
+		await btn("Change color of # Rent").click();
+		await rent.getByRole("button", { name: color, exact: true }).click();
+		await saved();
+		seen.add(await paper());
+		await btn("Change color of # Rent").click();
+		await rent.locator(".words").focus();
+		await page.keyboard.press("Enter");
+		await text.waitFor();
+		assert.deepEqual(await page.evaluate(async () => (await window.axe.run(".sticky")).violations.map((v) => [v.id, v.nodes[0].target])), [], color);
+		if (color === "Pink") await page.screenshot({ path: "artifacts/sticky-colors.png" });
+		// Picking a colour does not interrupt writing.
+		await rent.getByRole("button", { name: color, exact: true }).click();
+		assert.equal(await text.count(), 1);
+		await text.press("Escape");
+	}
+	assert.equal(seen.size, 8);
+	await page.reload();
+	await rent.waitFor();
+	assert.equal(await paper(), "rgb(223, 233, 242)");
+	console.log("Colours passed");
+
+	// Thoughts are bullets under the board. Dragging one up makes it a note.
+	const think = page.locator(".card").getByLabel("Catch a thought");
+	for (const s of ["First idea", "Second idea", "Third idea"]) {
+		await think.fill(s);
+		await think.press("Enter");
+		await page.locator(".thoughts li", { hasText: s }).waitFor();
+	}
+	assert.equal(await page.locator(".thoughts li").count(), 3);
+	const canvas = await page.locator(".stickies").boundingBox(),
+		cards = await page.locator(".inbox").boundingBox();
+	assert(cards.y >= canvas.y + canvas.height);
+	await page.locator(".thoughts li", { hasText: "Second idea" }).dragTo(page.locator(".stickies"), { targetPosition: { x: 500, y: 330 } });
+	await note("Second idea").waitFor();
+	assert.equal(await page.locator(".thoughts li").count(), 2);
+	await btn("Make a sticky note from First idea").click();
+	await note("First idea").waitFor();
+	assert.equal(await page.locator(".thoughts li").count(), 1);
+	await page.getByText("1 left").waitFor();
+	await page.reload();
+	await note("Second idea").waitFor();
+	assert.equal(await page.locator(".thoughts li").count(), 1);
+	await btn("Reset").click();
+	await page.getByText("Tidy up").waitFor();
+	assert.equal(await page.getByText("Empty your head").count(), 0);
+	assert.equal(await page.getByText("Clear your inbox").count(), 0);
+	await btn("Important shit").click();
+	console.log("Thoughts, drag to note and Reset passed");
 
 	// The page is saved under a name the cloud accepts.
 	const names = await page.evaluate(
