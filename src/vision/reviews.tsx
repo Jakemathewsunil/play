@@ -36,7 +36,7 @@ import {
 	done,
 	pretty,
 } from "../product";
-import { active, amount, target } from "../stats";
+import { amount, counts, target, weekly } from "../stats";
 import { type Doc, type Marker, all, hit, persist, make, score } from "./model";
 import { LifeWheel, lifeAreas, mood } from "./wheel";
 import { type Period, summary, agenda, prompts, range } from "./summary";
@@ -800,8 +800,11 @@ function YearHabits({ c, d }: { c: Context; d: string }) {
 							</small>
 						))}
 						{dates(start, end).map((s, i) => {
-							const open = list.filter((h) => active(h, s)),
-								met = open.filter((h) => amount(h, s, c.values) >= target(h));
+							const open = list.filter((h) => counts(h, s, c.values)),
+								met = open.filter(
+									(h) =>
+										amount(h, s, c.values) >= (weekly(h) ? 0.001 : target(h)),
+								);
 							const level =
 								s > c.today || !open.length
 									? "off"

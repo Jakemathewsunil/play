@@ -7,7 +7,7 @@ import {
 	SlidersHorizontal,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { Checkin } from "./habits";
+import { Checkin, HabitGrid } from "./habits";
 import { address, skills } from "./knowledge/model";
 import { create, rows } from "./life/model";
 import { saved } from "./life/saveup";
@@ -15,6 +15,7 @@ import { LifestyleWidget } from "./life/widgets";
 import {
 	add,
 	clock,
+	dates,
 	done,
 	expand,
 	fresh,
@@ -218,7 +219,8 @@ export function Home({ c }: { c: Context }) {
 	const cleared = c.tasks.some(
 		(x) => ranked(x) > 0 && done(x) && x.completedOn === d,
 	);
-	const habits = c.habits.filter((x) => !x.archived && active(x, d));
+	const live = c.habits.filter((x) => !x.archived),
+		habits = live.filter((x) => active(x, d));
 	const thisWeek = c.tasks.filter(
 		(x) => (x.due || x.start) >= start && (x.due || x.start) <= add(start, 6),
 	);
@@ -288,9 +290,24 @@ export function Home({ c }: { c: Context }) {
 					<p>No open tasks with a priority this week.</p>
 				);
 			case "Habits":
-				return more(
-					habits.map((x) => <Checkin key={x.id} c={c} date={d} x={x} />),
-					"No habits scheduled today.",
+				return live.length ? (
+					<>
+						<HabitGrid
+							locked
+							c={c}
+							list={live}
+							range={dates(start, add(start, 6))}
+							heads={(s) => dayName(s, "narrow")}
+							sum={(_, n) => `${n} of 7`}
+						/>
+						{habits
+							.filter((x) => x.metric !== "Binary")
+							.map((x) => (
+								<Checkin key={x.id} c={c} date={d} x={x} />
+							))}
+					</>
+				) : (
+					<p>No habits yet.</p>
 				);
 			case "Week":
 				return (

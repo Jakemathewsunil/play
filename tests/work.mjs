@@ -115,12 +115,14 @@ try {
 	console.log("Routine, check-in, history and streak updates passed");
 
 	await click("Home");
-	await click("Check in Sketch");
+	const tick = page.locator(".homeGrid .habitGrid .cell[data-now]");
+	assert.equal(await page.locator(".homeGrid .habitGrid .cell").count(), 7);
+	await tick.click();
 	await click("Customize");
 	await click("Move Priorities up");
 	await click("Done");
 	await page.reload();
-	await btn("Clear today for Sketch").waitFor();
+	await tick.and(page.locator('[aria-pressed="true"]')).waitFor();
 	await click("Complete Review sketches");
 	await click("Projects");
 	await page.getByText("100%").waitFor();
@@ -223,7 +225,14 @@ try {
 	}
 	await boxes.nth(last - 7).click();
 	await pressed(last - 7, "true");
-	await click("Plan");
+	await page.evaluate(() => { location.hash = "Your Year"; });
+	const past = await page.evaluate((s) => new Date(Date.parse(s) - 7 * 864e5).toISOString().slice(0, 10), today);
+	if (past.slice(0, 4) === today.slice(0, 4)) {
+		await click("Reading");
+		await page.waitForFunction(() => document.querySelectorAll('.heatYear i[data-n="4"]').length === 2);
+	}
+	console.log("Your year shows checks from before the habit started");
+	await page.locator(".navItem[title=Plan]").click();
 	await click("Week");
 	assert.equal(await boxes.count(), 7);
 	for (const box of await boxes.all())
