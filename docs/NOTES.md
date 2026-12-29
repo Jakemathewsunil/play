@@ -10,7 +10,7 @@
 | `src/home.tsx`, `src/vision/picture.tsx` | Home and its vision board picture |
 | `src/local.ts`, `src/merge.ts` | Records on the device, syncing and merging |
 | `src/life/sticky.tsx`, `src/life/write.tsx`, `src/life/markdown.tsx` | Important shit: sticky notes, the note writer and Markdown |
-| `src/inbox.tsx` | Empty your head and Clear your inbox, shown under the sticky notes |
+| `src/inbox.tsx` | Empty your head: the task inbox as bullets under the sticky notes, each with sticky note, delete and plan buttons |
 | `src/life/debt.ts`, `src/life/debts.tsx` | Money > Debts: reading sentences, balances and the pages |
 | `src/quick.tsx`, `src/sentence.ts` | "Type it out": turns a sentence into a task, event, project or goal |
 | `src/dictate.ts` | Dictation, using the speech recognition built into the browser |

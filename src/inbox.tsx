@@ -1,4 +1,4 @@
-import { GripVertical, StickyNote } from "lucide-react";
+import { GripVertical, Plus, StickyNote, Trash2 } from "lucide-react";
 import type { Context } from "./work";
 import { done, fresh, type Item, key } from "./product";
 import { Capture, Card, Emoji, dayName, emoji, short } from "./ui";
@@ -62,7 +62,7 @@ export function Triage({
 		</div>
 	);
 }
-/** "Empty your head" and "Clear your inbox", shown under the sticky notes. */
+/** "Empty your head", the task inbox as bullets under the sticky notes. */
 export function Inbox({
 	c,
 	stick,
@@ -72,7 +72,7 @@ export function Inbox({
 }) {
 	const inbox = inboxOf(c);
 	return (
-		<div className="grid2 inbox">
+		<div className="inbox">
 			<Card title="Empty your head" className="graph">
 				{inbox.length > 0 && (
 					<ul className="thoughts">
@@ -96,6 +96,24 @@ export function Inbox({
 								>
 									<StickyNote />
 								</button>
+								<button
+									type="button"
+									className="plain"
+									aria-label={`Delete ${t.title}`}
+									title="Delete"
+									onClick={() => letGo(c, t)}
+								>
+									<Trash2 />
+								</button>
+								<button
+									type="button"
+									className="plain"
+									aria-label={`Make a plan for ${t.title}`}
+									title="Make a plan"
+									onClick={() => c.open(t)}
+								>
+									<Plus />
+								</button>
 								<GripVertical aria-hidden="true" />
 							</li>
 						))}
@@ -107,27 +125,6 @@ export function Inbox({
 						await c.db.save(x.id, JSON.stringify(x));
 					}}
 				/>
-			</Card>
-			<Card
-				title="Clear your inbox"
-				right={<small>{inbox.length} left</small>}
-			>
-				{!inbox.length && <p>Your inbox is clear.</p>}
-				{inbox.slice(0, 1).map((t) => (
-					<Triage key={key(t)} c={c} t={t} action="Make a plan" />
-				))}
-				{inbox.length > 1 && <h3 className="cap">Up next</h3>}
-				{inbox.slice(1, 4).map((t) => (
-					<button
-						type="button"
-						className="plain line"
-						key={key(t)}
-						onClick={() => c.open(t)}
-					>
-						{t.title}
-					</button>
-				))}
-				{inbox.length > 4 && <small>and {inbox.length - 4} more</small>}
 			</Card>
 		</div>
 	);

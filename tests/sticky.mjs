@@ -186,7 +186,26 @@ try {
 	await btn("Make a sticky note from First idea").click();
 	await note("First idea").waitFor();
 	assert.equal(await page.locator(".thoughts li").count(), 1);
-	await page.getByText("1 left").waitFor();
+	// The plus opens the task to plan it. The bin deletes it, after asking.
+	assert.equal(await page.getByText("Clear your inbox").count(), 0);
+	await btn("Make a plan for Third idea").click();
+	const plan = page.getByRole("dialog");
+	await plan.waitFor();
+	assert.equal(await plan.getByLabel("Title", { exact: true }).inputValue(), "Third idea");
+	await page.keyboard.press("Escape");
+	await plan.waitFor({ state: "detached" });
+	await think.fill("Fourth idea");
+	await think.press("Enter");
+	const fourth = page.locator(".thoughts li", { hasText: "Fourth idea" });
+	await fourth.waitFor();
+	page.once("dialog", (d) => d.dismiss());
+	await btn("Delete Fourth idea").click();
+	await saved();
+	assert.equal(await fourth.count(), 1);
+	page.once("dialog", (d) => d.accept());
+	await btn("Delete Fourth idea").click();
+	await fourth.waitFor({ state: "detached" });
+	assert.equal(await page.locator(".thoughts li").count(), 1);
 	await page.reload();
 	await note("Second idea").waitFor();
 	assert.equal(await page.locator(".thoughts li").count(), 1);
