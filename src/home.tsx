@@ -21,7 +21,9 @@ import {
 	type Item,
 	key,
 	mins,
+	nextOnly,
 	onDate,
+	overdue,
 	pretty,
 	priorities,
 	progress,
@@ -203,9 +205,12 @@ export function Home({ c }: { c: Context }) {
 		...c.google(d, end),
 	];
 	const pending = c.tasks.filter((x) => !done(x));
-	const due = pending.filter(
-		(x) =>
-			onDate(x, d) || (x.due && x.due < d) || (x.remind && x.remind <= c.now),
+	const due = nextOnly(
+		pending.filter(
+			(x) =>
+				onDate(x, d) || overdue(x, c.now) || (x.remind && x.remind <= c.now),
+		),
+		d,
 	);
 	const ranked = (x: Item) => priorities.indexOf(x.priority);
 	const top = c.tasks

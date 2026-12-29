@@ -238,7 +238,19 @@ export const done = (x: Item) => x.status === "Completed";
 export const progress = (list: Item[]) =>
 	list.length ? Math.round((100 * list.filter(done).length) / list.length) : 0;
 export const onDate = (x: Item, d: string) => x.due === d || x.start === d;
-export function inView(x: Item, view: string, today: string) {
+/** Open past its start time plus estimate. Without a time, the whole scheduled
+ * day counts. A deadline before today also counts. `now` is YYYY-MM-DDTHH:MM. */
+export function overdue(x: Item, now: string) {
+	const today = now.slice(0, 10);
+	if (done(x)) return false;
+	if (x.due && x.due < today) return true;
+	if (!x.start) return false;
+	if (!x.time) return x.start < today;
+	const end = mins(x.time) + (x.estimate || 0);
+	return `${add(x.start, Math.floor(end / 1440))}T${clock(end)}` <= now;
+}
+export function inView(x: Item, view: string, now: string) {
+	const today = now.slice(0, 10);
 	switch (view) {
 		case "All":
 			return true;
@@ -251,7 +263,7 @@ export function inView(x: Item, view: string, today: string) {
 		case "Upcoming":
 			return !done(x) && (x.start > today || x.due > today);
 		case "Overdue":
-			return !done(x) && !!x.due && x.due < today;
+			return overdue(x, now);
 		default:
 			return !done(x);
 	}

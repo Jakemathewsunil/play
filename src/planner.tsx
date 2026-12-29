@@ -38,7 +38,9 @@ import {
 	weekdays,
 	weekday,
 	priorities,
+	nextOnly,
 	onDate,
+	overdue,
 } from "./product";
 import { type Context, New, Task } from "./work";
 type Block = {
@@ -366,9 +368,13 @@ export function Planner({ c }: { c: Context }) {
 		</Card>
 	);
 	const habits = c.habits.filter((x) => !x.archived);
-	const dayTasks = c.tasks.filter(
-		(x) => onDate(x, d) || (d === c.today && !done(x) && x.due && x.due < d),
-	);
+	const dayTasks =
+		d === c.today
+			? nextOnly(
+					c.tasks.filter((x) => onDate(x, d) || overdue(x, c.now)),
+					d,
+				)
+			: c.tasks.filter((x) => onDate(x, d));
 	const routines = c.items.filter((x) => x.kind === "routine");
 	const meals = dailyMeals(c, d);
 	const timeline = () => (

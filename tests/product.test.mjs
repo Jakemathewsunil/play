@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import "tsx/esm";
 import test from "node:test";
 import assert from "node:assert/strict";
-const { fresh, matches, expand, change, inView, progress } = await import(
+const { fresh, matches, expand, change, inView, nextOnly, progress } = await import(
 	"../src/product.ts"
 );
 test("recurrence rules, invalid month days and intervals", () => {
@@ -35,7 +35,35 @@ test("independent completion, shifted deadlines, project progress and views", ()
 	assert(inView(list()[0], "Completed", "2026-01-03"));
 	assert(inView(b, "Today", "2026-01-03"));
 	assert(inView(b, "Overdue", "2026-01-04"));
-	assert(!inView(b, "Overdue", "2026-01-03"));
+	assert(!inView(b, "Overdue", "2026-01-02"));
+});
+test("overdue is start time plus estimate, the scheduled day, or the deadline", () => {
+	const task = (p) => ({ ...fresh("task", ""), start: "2026-12-29", ...p });
+	const late = (p, now) => inView(task(p), "Overdue", now);
+	const timed = { time: "21:00", estimate: 30, minutes: 60 };
+	assert(!late(timed, "2026-12-29T21:29"));
+	assert(late(timed, "2026-12-29T21:30"));
+	assert(inView(task(timed), "Today", "2026-12-29T21:30"));
+	assert(!late({ ...timed, status: "Completed" }, "2026-12-30T09:00"));
+	const night = { time: "23:30", estimate: 60 };
+	assert(!late(night, "2026-12-30T00:29"));
+	assert(late(night, "2026-12-30T00:30"));
+	assert(!late({}, "2026-12-29T23:59"));
+	assert(late({}, "2026-12-30T00:00"));
+	assert(!late({ start: "" }, "2026-12-30T00:00"));
+	assert(!late({ start: "", due: "2026-12-29" }, "2026-12-29T23:59"));
+	assert(late({ start: "", due: "2026-12-29" }, "2026-12-30T00:00"));
+	const now = "2026-12-29T21:30";
+	const daily = expand(
+		[task({ ...timed, start: "2026-12-20", repeat: "Daily" })],
+		"2026-12-20",
+		"2027-01-05",
+		new Map(),
+	).filter((x) => inView(x, "Overdue", now));
+	assert.deepEqual(
+		nextOnly(daily, now.slice(0, 10)).map((x) => x.start),
+		["2026-12-29"],
+	);
 });
 test("owner feed and independent edits", async () => {
 	const { fixture } = await import("./fixture.mjs");

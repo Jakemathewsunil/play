@@ -27,6 +27,7 @@ import {
 	key,
 	inView,
 	nextOnly,
+	overdue,
 	add,
 	anchor,
 	states,
@@ -244,7 +245,7 @@ export function Task({
 	board?: boolean;
 }) {
 	const checked = done(x);
-	const late = !checked && !!x.due && x.due < c.today;
+	const late = overdue(x, c.now);
 	const category = c.values.get(x.category);
 	const project = c.projects.find((y) => y.id === x.project)?.title;
 	const when = x.start && `${short(x.start)} ${c.time(x.time)}`.trim();
@@ -339,11 +340,11 @@ function Tasks({ c }: { c: Context }) {
 		[category, filter] = useState("");
 	const matching = c.tasks.filter(
 		(x) =>
-			inView(x, view, c.today) &&
+			inView(x, view, c.now) &&
 			(!project || x.project === project) &&
 			(!category || x.category === category),
 	);
-	const list = ["Open", "Upcoming", "All"].includes(view)
+	const list = ["Open", "Upcoming", "Overdue", "All"].includes(view)
 		? nextOnly(matching, c.today, view === "All")
 		: matching;
 	return (
@@ -351,7 +352,7 @@ function Tasks({ c }: { c: Context }) {
 			<Head
 				title="Tasks"
 				sub="Everything on your list, big and small."
-				info="Inbox holds unscheduled tasks. A repeating task shows once, on its current or next date. Open Series to edit the entire pattern."
+				info="Inbox holds unscheduled tasks. A task is overdue once its start time plus estimate has passed, or its deadline. With no start time, it is overdue the next day. A repeating task shows once, on its current or next date. Open Series to edit the entire pattern."
 				right={<New kind="task" c={c} />}
 			/>
 			<div className="toolbar">
