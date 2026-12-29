@@ -15,7 +15,6 @@ const labels: Record<string, string> = {
 	next: "Next contact",
 	url: "Link",
 	bucket: "Bucket item",
-	goal: "Relationship goal",
 	event: "Linked event",
 };
 export default function LifeEditor({
@@ -118,6 +117,8 @@ export default function LifeEditor({
 				"person",
 				"bill",
 				"due",
+				// No longer offered. The database still needs the field on every person.
+				"goal",
 			].includes(k)
 		)
 			return null;
@@ -151,7 +152,7 @@ export default function LifeEditor({
 				</div>
 			);
 		}
-		if (["event", "goal", "bucket"].includes(t)) {
+		if (["event", "bucket"].includes(t)) {
 			const list =
 				t === "event"
 					? c.items.filter((y) => y.kind === "event")

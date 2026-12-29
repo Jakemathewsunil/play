@@ -1,25 +1,35 @@
+import { useState } from "react";
 import type { Context } from "../work";
 import { Photo } from "../vision/media";
-import { Plus } from "lucide-react";
+import { ArrowDownUp, Plus } from "lucide-react";
 import { Card, Chip, Cover, Head, long, short } from "../ui";
 import { create, names, rows, save } from "./model";
+import { PeopleCSV } from "./people-csv";
 export function People({ c }: { c: Context }) {
+	const [csv, showCSV] = useState(false);
 	return (
 		<>
 			<Head
 				title="People"
 				sub="The ones who matter, and the little things to remember."
 				right={
-					<button
-						type="button"
-						className="primary"
-						onClick={() => create(c, "person")}
-					>
-						<Plus />
-						New person
-					</button>
+					<div className="bar">
+						<button type="button" onClick={() => showCSV(true)}>
+							<ArrowDownUp />
+							CSV import and export
+						</button>
+						<button
+							type="button"
+							className="primary"
+							onClick={() => create(c, "person")}
+						>
+							<Plus />
+							New person
+						</button>
+					</div>
 				}
 			/>
+			{csv && <PeopleCSV c={c} close={() => showCSV(false)} />}
 			{!rows(c, "person").length && (
 				<Card>
 					<p>Add someone to keep birthdays, gift ideas and catch-ups together.</p>
@@ -32,7 +42,6 @@ export function People({ c }: { c: Context }) {
 					const children = c.life
 						.filter((x) => x.person === p.id)
 						.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-					const goal = c.docs.find((x) => x.id === p.goal);
 					const last = children.find(
 						(x) =>
 							x.date <= c.today &&
@@ -61,11 +70,6 @@ export function People({ c }: { c: Context }) {
 							)}
 							{p.notes && <p>{p.notes}</p>}
 							{p.preferences && <p>Preferences · {p.preferences}</p>}
-							{goal && (
-								<button type="button" onClick={() => c.edit(goal)}>
-									Goal · {goal.title}
-								</button>
-							)}
 							<small>
 								Last contact · {last ? short(last.date) : "None"}
 								{p.next && ` · Next contact · ${short(p.next)}`}

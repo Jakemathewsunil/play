@@ -64,7 +64,7 @@ export function defaults(head: string[]): Options {
 		),
 	};
 }
-function parseDate(raw: string, format: string) {
+export function parseDate(raw: string, format: string) {
 	const parts = raw.split(/[-/.]/);
 	if (parts.length !== 3 || parts.some((x) => !/^\d+$/.test(x)))
 		throw Error("Invalid date");

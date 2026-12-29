@@ -2315,6 +2315,46 @@ button.spend.sage { background: var(--sage); }
 	margin-bottom: 14px;
 }
 
+.csvDialog form {
+	padding-bottom: 16px;
+}
+.csvDialog form:has(.foot) {
+	padding-bottom: 0;
+}
+.csvChoice {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 10px;
+	margin: 14px 0;
+}
+.csvChoice button {
+	justify-content: center;
+	min-height: 64px;
+	font-size: 15px;
+}
+.csvDrop {
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+	margin: 14px 0;
+	padding: 26px 16px;
+	text-align: center;
+	background: var(--soft);
+	border: 1.5px dashed var(--edge);
+	border-radius: 10px;
+	cursor: pointer;
+	position: relative;
+	overflow-wrap: anywhere;
+}
+.csvDrop:hover,
+.csvDrop[data-over] {
+	background: var(--sky);
+}
+.csvDrop:focus-within {
+	outline: 2px solid #3f6c94;
+	outline-offset: 2px;
+}
+
 /* Lifestyle, learning, notes */
 .lifeSection {
 	padding: 12px 0;

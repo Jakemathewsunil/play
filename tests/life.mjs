@@ -1,6 +1,7 @@
 import { preview } from "vite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import axe from "axe-core";
 const server = await preview({
 	configFile: false,
@@ -312,16 +313,42 @@ try {
 	await btn("Trip · Spring").waitFor();
 	await click("People");
 	await click("Alex");
-	await option("Relationship goal", { label: "Reconnect" });
-	await click("Save person");
-	await btn("Goal · Reconnect").waitFor();
+	assert.equal(await field("Relationship goal").count(), 0);
+	await click("Cancel");
+	await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+	await click("CSV import and export");
+	const saving = page.waitForEvent("download");
+	await click("Export");
+	const file = await saving;
+	assert.match(file.suggestedFilename(), /^play-people-.*\.csv$/);
+	const exported = await readFile(await file.path(), "utf8");
+	assert(exported.includes(`Alex,Neighbour,${today}`));
+	await click("Import");
+	await click("Copy prompt for editing");
+	await btn("Prompt copied").waitFor();
+	assert.match(await page.evaluate(() => navigator.clipboard.readText()), /Name,Relationship,Birthday/);
+	const give = (text) =>
+		field("CSV file").setInputFiles({ name: "people.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+	await give("Who,Phone\nSam,1\n");
+	await page.getByText(/no Name column/).waitFor();
+	await give(`${exported}Bea,Friend,1990-05-06,,+44 20 7946 0000,bea@example.com,"1 High St, Leeds",Tea,,\nCy,,06/05/1990,,,,,,,\n`);
+	await see("1 ready · 2 will be skipped");
+	await see("Row 2 · Alex · Skipped: Already in People");
+	await page.screenshot({ path: "artifacts/people-import.png" });
+	await click("Import 1 person");
+	await see("Imported 1 person · 2 skipped.");
+	await click("Close");
+	await btn("Bea").waitFor();
+	await page.reload();
+	await btn("Bea").waitFor();
+	console.log("People CSV export, prompt and import passed");
 	await page.getByRole("button", { name: /Garden.*memory/ }).click();
 	await option("Linked event", { label: "Picnic" });
 	await click("Save memory");
 	await btn("Event · Picnic").waitFor();
 	assert.deepEqual(errors, []);
 	console.log(
-		"Trip cover, bidirectional bucket link, relationship goal and memory event passed",
+		"Trip cover, bidirectional bucket link and memory event passed",
 	);
 } finally {
 	await browser.close();
