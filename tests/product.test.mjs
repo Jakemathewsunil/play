@@ -188,9 +188,23 @@ test("streaks skip rests and open periods, weekly targets count once", async () 
 	const extra = new Map(
 		["2025-12-31", "2026-01-02", "2026-01-03"].map((s) => [child("log", x, s), "1"]),
 	);
-	assert.equal(stats(x, "2026-01-04", 1, extra).current, 3);
-	assert.equal(stats(x, "2026-01-04", 1, extra).all, "3/3 · 100%");
+	// 1 January was missed after that early check, so it breaks the streak.
+	assert.equal(stats(x, "2026-01-04", 1, extra).current, 2);
+	assert.equal(stats(x, "2026-01-04", 1, extra).all, "3/4 · 75%");
 	assert.equal(total(y, "2026-01-03", 1, extra), 3);
+});
+
+test("gaps before the start date break a streak", async () => {
+	const { stats } = await import("../src/stats.ts");
+	const { child } = await import("../src/product.ts");
+	const x = fresh("habit", "2026-12-30");
+	const v = new Map(
+		[16, 18, 19, 20, 23, 25, 27, 29, 30].map((d) => [child("log", x, `2026-12-${d}`), "1"]),
+	);
+	const s = stats(x, "2026-12-30", 1, v);
+	assert.equal(s.current, 2);
+	assert.equal(s.longest, 3);
+	assert.equal(s.all, "9/15 · 60%");
 });
 
 test("overnight repeat is visible after its last start", () => {

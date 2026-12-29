@@ -5,7 +5,7 @@ import { ledger, fmt } from "../life/money";
 import type { Context } from "../work";
 import { all, challengeStats, ratings, score, type Doc } from "./model";
 import { add, dates, done, expand, month, progress, week } from "../product";
-import { counts, amount, weekly, target } from "../stats";
+import { begin, counts, amount, weekly, target } from "../stats";
 export const prompts = [
 	"Wins",
 	"Difficulties",
@@ -61,9 +61,10 @@ export function summary(c: Context, start: string, end: string) {
 		...unfinished.map((t) => `Open · ${t.title}`),
 	];
 	for (const h of c.habits) {
-		const periods = new Set<string>();
+		const periods = new Set<string>(),
+			from = begin(h, c.values);
 		for (const d of span)
-			if (counts(h, d, c.values)) periods.add(weekly(h) ? week(d, c.start) : d);
+			if (counts(h, d, c.values, from)) periods.add(weekly(h) ? week(d, c.start) : d);
 		let count = 0,
 			met = 0;
 		for (const d of periods) {

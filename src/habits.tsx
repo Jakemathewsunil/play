@@ -10,7 +10,7 @@ import {
 	month,
 	weekday,
 } from "./product";
-import { active, amount, counts, stats, target, total, weekly } from "./stats";
+import { active, amount, begin, counts, stats, target, total, weekly } from "./stats";
 import {
 	Cap,
 	Card,
@@ -200,11 +200,12 @@ export function HabitGrid({
 	);
 }
 function months(c: Context, x: Item) {
+	const from = begin(x, c.values);
 	return Array.from({ length: 6 }, (_, i) => {
 		const first = month(c.today, i - 5),
 			last = add(month(first, 1), -1),
 			end = last < c.today ? last : c.today;
-		const days = dates(first, end).filter((d) => counts(x, d, c.values));
+		const days = dates(first, end).filter((d) => counts(x, d, c.values, from));
 		const value = !days.length
 			? 0
 			: weekly(x)

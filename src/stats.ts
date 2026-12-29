@@ -9,9 +9,9 @@ import {
 	add,
 	month,
 } from "./product";
-export function active(x: Item, d: string) {
+export function active(x: Item, d: string, from = x.start) {
 	return (
-		x.start <= d &&
+		from <= d &&
 		diff(d, x.start) % x.interval === 0 &&
 		(!x.end || d <= x.end) &&
 		(!x.days.length || x.days.includes(weekday(d))) &&
@@ -20,9 +20,19 @@ export function active(x: Item, d: string) {
 }
 export const amount = (x: Item, d: string, v: Values) =>
 	Number(v.get(child("log", x, d)) || 0);
-/** Any day can be checked. One outside the schedule counts only when it is. */
-export const counts = (x: Item, d: string, v: Values) =>
-	active(x, d) || amount(x, d, v) > 0;
+/** The habit's first day: its start, or an earlier day that is checked. */
+export function begin(x: Item, v: Values) {
+	const log = child("log", x, "");
+	let first = x.start;
+	for (const [k, n] of v)
+		if (k.startsWith(log) && k.slice(-10) < first && Number(n) > 0)
+			first = k.slice(-10);
+	return first;
+}
+/** Any day can be checked. A rest day counts only when it is. Pass `begin` as
+ * `from` so an unchecked day after an early check is a gap, not skipped. */
+export const counts = (x: Item, d: string, v: Values, from = x.start) =>
+	active(x, d, from) || amount(x, d, v) > 0;
 export const target = (x: Item) => (x.metric === "Binary" ? 1 : x.target);
 export const weekly = (x: Item) => x.metric === "Weekly target";
 export function total(x: Item, d: string, w: number, v: Values) {
@@ -34,13 +44,9 @@ export function total(x: Item, d: string, w: number, v: Values) {
 export function stats(x: Item, today: string, w: number, v: Values) {
 	const periods = new Map<string, number>();
 	const end = x.end && x.end < today ? x.end : today;
-	const log = child("log", x, "");
-	let first = x.start;
-	for (const k of v.keys())
-		if (k.startsWith(log) && k.slice(-10) < first && Number(v.get(k)) > 0)
-			first = k.slice(-10);
+	const first = begin(x, v);
 	for (const s of dates(first, today))
-		if (counts(x, s, v)) {
+		if (counts(x, s, v, first)) {
 			const id = weekly(x) ? week(s, w) : s;
 			periods.set(id, +((periods.get(id) || 0) + amount(x, s, v)).toFixed(3));
 		}
