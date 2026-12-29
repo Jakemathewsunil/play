@@ -1,0 +1,28 @@
+# Notes for changing Play
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `src/theme.css` | All styling |
+| `src/ui.tsx` | Shared pieces: headings, cards, chips, progress bars |
+| `src/navigation.tsx` | Sidebar, groups and page names |
+| `src/home.tsx`, `src/vision/picture.tsx` | Home and its vision board picture |
+| `src/local.ts`, `src/merge.ts` | Records on the device, syncing and merging |
+| `src/account.tsx` | Google sign-in |
+| `src/ics.ts`, `src/google.ts` | Google Calendar reading and its copy on the device |
+| `src/backup.ts`, `src/zip.ts` | Backup and restore |
+| `supabase/` | Database, owner setup and the calendar function |
+
+## Rules
+
+1. **Saved page names differ from the labels.** Plan is saved as `Planner`, Reset as `Weekly Reset`. Do not rename saved names. The database rejects names it does not know, and one rejected record stops syncing.
+2. **Routines is not a saved page.** Never store it in the page order, recent pages or navigation settings.
+3. **New kinds of data need a new migration first**, starting at `0007`. Never edit existing ones. Add the kind to the `record` pattern in `src/backup.ts` too, or backups will miss it.
+4. **A deleted record id can never be used again.** Restoring a backup gives such records new ids.
+5. **The Home picture is one `tile` record with a fixed id.** Never delete it. Remove only empties its `file`.
+6. **`Vision Board` and `Knowledge Base` were removed at the owner's request.** Do not bring them back, but keep both names at the end of the saved page order (`retired` in `src/navigation.tsx`), because the database requires all 25.
+7. **Google events are view only** and live in their own database on the device. Never put them in `rows`. Never put a calendar link in code, logs or errors.
+8. **The greeting name** is stored only on the device (`play.name`).
+
+Check every change with `npm test`, `npm run e2e` and `npm run build`.

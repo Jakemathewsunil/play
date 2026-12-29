@@ -1,0 +1,11 @@
+node_modules/
+dist/
+artifacts/
+.env*
+!.env.example
+.dev.vars
+.wrangler/
+supabase/.temp/
+*.log
+*.zip
+play-backup*
