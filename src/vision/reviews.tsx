@@ -393,6 +393,7 @@ export function Reset({ c }: { c: Context }) {
 				<Card title="Habits">
 					{c.habits.some((x) => !x.archived) ? (
 						<HabitGrid
+							locked
 							c={c}
 							list={c.habits.filter((x) => !x.archived)}
 							range={range}

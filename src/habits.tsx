@@ -10,7 +10,7 @@ import {
 	month,
 	weekday,
 } from "./product";
-import { active, amount, stats, target, total, weekly } from "./stats";
+import { active, amount, counts, stats, target, total, weekly } from "./stats";
 import {
 	Cap,
 	Card,
@@ -106,18 +106,21 @@ export function Checkin({ x, c, date }: { x: Item; c: Context; date: string }) {
 	);
 }
 // Every habit against a run of dates. Used on Habits, Plan and Reset.
+// Any day can be checked, unless `locked` keeps it to scheduled days so far.
 export function HabitGrid({
 	c,
 	list,
 	range,
 	heads,
 	sum,
+	locked = false,
 }: {
 	c: Context;
 	list: Item[];
 	range: string[];
 	heads: (d: string) => string;
 	sum: (x: Item, n: number) => string;
+	locked?: boolean;
 }) {
 	return (
 		<table
@@ -156,8 +159,7 @@ export function HabitGrid({
 							</th>
 							{range.map((d) => {
 								const v = amount(x, d, c.values),
-									on = weekly(x) ? v > 0 : v >= target(x),
-									open = active(x, d) && d <= c.today;
+									on = weekly(x) ? v > 0 : v >= target(x);
 								if (on) n++;
 								return (
 									<td key={d}>
@@ -168,9 +170,9 @@ export function HabitGrid({
 											data-part={(!on && v > 0) || undefined}
 											data-now={d === c.today || undefined}
 											aria-pressed={on}
+											disabled={locked && !(active(x, d) && d <= c.today)}
 											aria-label={`${x.title}, ${long(d)}`}
 											title={`${long(d)}${v ? ` · ${v} ${unit(x)}` : ""}`}
-											disabled={!open}
 											onClick={() =>
 												v > 0 && on
 													? clear(c, x, d)
@@ -178,7 +180,12 @@ export function HabitGrid({
 														? c.run(() =>
 																c.db.save(child("log", x, d), String(v + 1)),
 															)
-														: complete(c, [x], d)
+														: c.run(() =>
+																c.db.save(
+																	child("log", x, d),
+																	String(target(x)),
+																),
+															)
 											}
 										/>
 									</td>
@@ -197,7 +204,7 @@ function months(c: Context, x: Item) {
 		const first = month(c.today, i - 5),
 			last = add(month(first, 1), -1),
 			end = last < c.today ? last : c.today;
-		const days = dates(first, end).filter((d) => active(x, d));
+		const days = dates(first, end).filter((d) => counts(x, d, c.values));
 		const value = !days.length
 			? 0
 			: weekly(x)
@@ -216,10 +223,11 @@ function months(c: Context, x: Item) {
 	});
 }
 function pattern(c: Context, x: Item) {
-	const from = x.start > add(c.today, -55) ? x.start : add(c.today, -55);
-	if (from > c.today) return "Starts soon";
-	const hits = dates(from, c.today).filter((d) => amount(x, d, c.values) > 0);
-	if (!hits.length) return "Tap a day to get going";
+	const past = add(c.today, -55);
+	const hits = dates(past, c.today).filter((d) => amount(x, d, c.values) > 0);
+	if (!hits.length)
+		return x.start > c.today ? "Starts soon" : "Tap a day to get going";
+	const from = [hits[0], x.start > past ? x.start : past].sort()[0];
 	const perWeek = Math.round(
 		hits.length / Math.max(1, (diff(c.today, from) + 1) / 7),
 	);

@@ -290,6 +290,39 @@ export function nextOnly(list: Item[], today: string, past = false) {
 			!open(x) || pick.get(x.id) === x || (past && date(x) <= today),
 	);
 }
+/** Open tasks with a priority for the week starting at `from`: highest priority
+ * first, then earliest date. The current week also keeps overdue and undated
+ * ones. A repeating task done today stays away until its next date comes. */
+export function topPriorities(tasks: Item[], from: string, now: string) {
+	const today = now.slice(0, 10),
+		to = add(from, 6),
+		current = from <= today && today <= to;
+	const rank = (x: Item) => priorities.indexOf(x.priority);
+	const inWeek = (s: string) => s >= from && s <= to;
+	const finished = new Set(
+		tasks
+			.filter((x) => x.occurrence && done(x) && x.completedOn === today)
+			.map((x) => x.id),
+	);
+	const when = (x: Item) =>
+		x.start && (!x.due || x.start <= x.due)
+			? `${x.start}T${x.time || "24:00"}`
+			: x.due || "z";
+	return nextOnly(
+		tasks.filter(
+			(x) =>
+				!done(x) &&
+				rank(x) > 0 &&
+				(inWeek(x.start) ||
+					inWeek(x.due) ||
+					(current && (overdue(x, now) || (!x.start && !x.due)))) &&
+				!(finished.has(x.id) && anchor(x) > today),
+		),
+		today,
+	)
+		.sort((a, b) => rank(b) - rank(a) || when(a).localeCompare(when(b)))
+		.slice(0, 5);
+}
 export function readItems(rows: Row[]) {
 	return rows
 		.filter(

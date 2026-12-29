@@ -27,6 +27,7 @@ import {
 	pretty,
 	priorities,
 	progress,
+	topPriorities,
 	week,
 	widgets,
 } from "./product";
@@ -213,11 +214,10 @@ export function Home({ c }: { c: Context }) {
 		d,
 	);
 	const ranked = (x: Item) => priorities.indexOf(x.priority);
-	const top = c.tasks
-		.filter((x) => ranked(x) > 0 && (!done(x) || x.completedOn === d))
-		.sort((a, b) => +done(b) - +done(a) || ranked(b) - ranked(a))
-		.slice(0, 5);
-	const left = top.filter((x) => !done(x)).length;
+	const top = topPriorities(c.tasks, start, c.now);
+	const cleared = c.tasks.some(
+		(x) => ranked(x) > 0 && done(x) && x.completedOn === d,
+	);
 	const habits = c.habits.filter((x) => !x.archived && active(x, d));
 	const thisWeek = c.tasks.filter(
 		(x) => (x.due || x.start) >= start && (x.due || x.start) <= add(start, 6),
@@ -285,7 +285,7 @@ export function Home({ c }: { c: Context }) {
 						))}
 					</div>
 				) : (
-					<p>Give a task a priority and it shows up here.</p>
+					<p>No open tasks with a priority this week.</p>
 				);
 			case "Habits":
 				return more(
@@ -445,9 +445,9 @@ export function Home({ c }: { c: Context }) {
 				eyebrow={`${dayName(d, "long")} · ${long(d)}`}
 				title={greeting}
 				sub={
-					left
-						? `${left} of your top priorities to go.`
-						: top.length
+					top.length
+						? `${top.length} of your top priorities to go.`
+						: cleared
 							? "Your top priorities are done."
 							: due.length
 								? `${due.length} to do today.`

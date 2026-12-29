@@ -5,7 +5,7 @@ import { ledger, fmt } from "../life/money";
 import type { Context } from "../work";
 import { all, challengeStats, ratings, score, type Doc } from "./model";
 import { add, dates, done, expand, month, progress, week } from "../product";
-import { active, amount, weekly, target } from "../stats";
+import { counts, amount, weekly, target } from "../stats";
 export const prompts = [
 	"Wins",
 	"Difficulties",
@@ -63,14 +63,14 @@ export function summary(c: Context, start: string, end: string) {
 	for (const h of c.habits) {
 		const periods = new Set<string>();
 		for (const d of span)
-			if (active(h, d)) periods.add(weekly(h) ? week(d, c.start) : d);
+			if (counts(h, d, c.values)) periods.add(weekly(h) ? week(d, c.start) : d);
 		let count = 0,
 			met = 0;
 		for (const d of periods) {
 			if (!within(d)) continue;
 			const value = weekly(h)
 				? dates(d, add(d, 6))
-						.filter((s) => s <= through && active(h, s))
+						.filter((s) => s <= through)
 						.reduce((n, s) => n + amount(h, s, c.values), 0)
 				: amount(h, d, c.values);
 			const hit = +value.toFixed(3) >= target(h);

@@ -37,10 +37,10 @@ import {
 	day,
 	weekdays,
 	weekday,
-	priorities,
 	nextOnly,
 	onDate,
 	overdue,
+	topPriorities,
 } from "./product";
 import { type Context, New, Task } from "./work";
 type Block = {
@@ -349,17 +349,10 @@ export function Planner({ c }: { c: Context }) {
 				: view === "Month"
 					? monthYear(a)
 					: a.slice(0, 4);
-	const ranked = (x: Item) => priorities.indexOf(x.priority);
-	const inRange = (x: Item) =>
-		(x.start && x.start >= a && x.start <= b) ||
-		(x.due && x.due >= a && x.due <= b);
-	const top = c.tasks
-		.filter((x) => ranked(x) > 0 && (inRange(x) || (!done(x) && a <= c.today && b >= c.today)))
-		.sort((x, y) => ranked(y) - ranked(x))
-		.slice(0, 5);
+	const top = topPriorities(c.tasks, week(d, c.start), c.now);
 	const priorityCard = (
 		<Card title="Top priorities">
-			{!top.length && <p>Give a task a priority and it shows up here.</p>}
+			{!top.length && <p>No open tasks with a priority this week.</p>}
 			<div className="softList">
 				{top.map((x) => (
 					<Task key={key(x)} c={c} x={x} />
@@ -815,6 +808,7 @@ export function Planner({ c }: { c: Context }) {
 						<Card title="Habits">
 							{habits.length ? (
 								<HabitGrid
+									locked
 									c={c}
 									list={habits}
 									range={range}

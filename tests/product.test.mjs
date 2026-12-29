@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import "tsx/esm";
 import test from "node:test";
 import assert from "node:assert/strict";
-const { fresh, matches, expand, change, inView, nextOnly, progress } = await import(
+const { fresh, matches, expand, change, inView, nextOnly, progress, topPriorities } = await import(
 	"../src/product.ts"
 );
 test("recurrence rules, invalid month days and intervals", () => {
@@ -184,6 +184,13 @@ test("streaks skip rests and open periods, weekly targets count once", async () 
 	v.set(child("log", x, "2026-01-06"), "1");
 	assert.equal(total(y, "2026-01-08", 1, v), 2);
 	assert.equal(stats(y, "2026-01-08", 1, v).all, "1/2 · 50%");
+	// Days outside the schedule count once they are checked: a rest day, and one before the start.
+	const extra = new Map(
+		["2025-12-31", "2026-01-02", "2026-01-03"].map((s) => [child("log", x, s), "1"]),
+	);
+	assert.equal(stats(x, "2026-01-04", 1, extra).current, 3);
+	assert.equal(stats(x, "2026-01-04", 1, extra).all, "3/3 · 100%");
+	assert.equal(total(y, "2026-01-03", 1, extra), 3);
 });
 
 test("overnight repeat is visible after its last start", () => {
@@ -195,4 +202,28 @@ test("overnight repeat is visible after its last start", () => {
 		until: "2026-01-01",
 	};
 	assert.equal(expand([x], "2026-01-02", "2026-01-02", new Map()).length, 1);
+});
+test("top priorities are this week's open tasks, by priority then date", () => {
+	const now = "2026-12-30T12:00";
+	const t = (title, p) => ({ ...fresh("task", ""), title, priority: "Medium", ...p });
+	const names = (list, from = "2026-12-28") => topPriorities(list, from, now).map((x) => x.title);
+	const list = [
+		t("undated", {}),
+		t("late", { start: "2026-12-20" }),
+		t("thursday", { start: "2026-12-31", time: "22:00" }),
+		t("thursday early", { start: "2026-12-31", time: "09:00" }),
+		t("high", { start: "2027-01-03", priority: "High" }),
+		t("january", { start: "2027-01-30", time: "22:00", priority: "High" }),
+		t("checked", { start: "2026-12-30", priority: "Urgent", status: "Completed", completedOn: "2026-12-30" }),
+		t("plain", { start: "2026-12-30", priority: "None" }),
+	];
+	assert.deepEqual(names(list), ["high", "late", "thursday early", "thursday", "undated"]);
+	assert.deepEqual(names(list, "2027-01-25"), ["january"]);
+	const daily = t("daily", { start: "2026-12-30", repeat: "Daily" });
+	const v = new Map(),
+		days = () => expand([daily], "2026-12-28", "2027-01-10", v);
+	assert.deepEqual(names(days()), ["daily"]);
+	const [first] = days();
+	v.set(...change({ ...first, status: "Completed", completedOn: "2026-12-30" }, first, v));
+	assert.deepEqual(names(days()), []);
 });

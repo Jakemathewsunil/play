@@ -206,6 +206,42 @@ try {
 	console.log(
 		"Duration, custom units, partial progress, archive and restore passed",
 	);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const boxes = page.getByRole("row", { name: /Reading/ }).locator(".cell");
+	const pressed = (i, on) => page.waitForFunction(([i, on]) => {
+		const row = [...document.querySelectorAll(".habitGrid tr")].find((r) => r.textContent.includes("Reading"));
+		return row?.querySelectorAll(".cell")[i]?.getAttribute("aria-pressed") === on;
+	}, [i, on]);
+	await page.waitForFunction(() => document.querySelectorAll(".habitGrid .cell").length > 7);
+	const last = (await boxes.count()) - 1;
+	// The habit started today, so every earlier box is outside its schedule.
+	for (const i of [0, last - 7, last - 1]) {
+		await boxes.nth(i).click();
+		await pressed(i, "true");
+		await boxes.nth(i).click();
+		await pressed(i, "false");
+	}
+	await boxes.nth(last - 7).click();
+	await pressed(last - 7, "true");
+	await click("Plan");
+	await click("Week");
+	assert.equal(await boxes.count(), 7);
+	for (const box of await boxes.all())
+		assert.equal(await box.isDisabled(), (await box.getAttribute("data-now")) === null);
+	await click("Previous");
+	await page.waitForFunction(() => document.querySelectorAll('.habitGrid .cell[aria-pressed="true"]').length === 1);
+	assert.equal(await boxes.and(page.locator(":enabled")).count(), 0);
+	await click("Today");
+	await page.locator(".weekGrid .dayHead[aria-current]").waitFor();
+	console.log("Habits page takes any day, Plan is locked and shows the same checks");
+	await click("Add task " + (await page.locator(".weekGrid .dayHead[aria-current]").getAttribute("aria-label")));
+	await fill("Title", "Pay the plumber");
+	await page.getByRole("combobox", { name: "Priority" }).selectOption("High");
+	await click("Save task");
+	const top = page.locator(".card", { hasText: "Top priorities" });
+	await top.getByRole("button", { name: "Complete Pay the plumber" }).click();
+	await top.getByText("Pay the plumber").waitFor({ state: "detached" });
+	console.log("A checked task leaves Top priorities");
 } finally {
 	await browser.close();
 	server.httpServer.close();
