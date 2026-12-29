@@ -421,8 +421,55 @@ main.narrowPage {
 	font-size: 12.5px;
 	color: var(--mute);
 }
+.captures {
+	display: flex;
+	align-items: flex-start;
+	flex-wrap: wrap;
+	gap: 12px 16px;
+	margin-bottom: 40px;
+}
+.captures .capture {
+	margin: 0;
+	width: min(480px, 100%);
+}
+.quickBox {
+	position: relative;
+	width: 100%;
+}
+.capture .quickBox input {
+	width: 100%;
+	padding-right: 46px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23675d55' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4l1.2 1.2L6 2.8M2.5 11l1.2 1.2L6 9.8M8.5 4.3h5M8.5 11.3h5'/%3E%3C/svg%3E");
+}
+button.mic {
+	position: absolute;
+	right: 4px;
+	top: 4px;
+	width: 32px;
+	min-height: 32px;
+	justify-content: center;
+	color: var(--mute);
+}
+button.mic[aria-pressed="true"] {
+	background: var(--dark);
+	color: #fdf9f3;
+}
+.quickPreview {
+	width: 100%;
+	background: var(--card);
+	border-radius: 7px;
+	padding: 12px 14px;
+}
+.quickPreview > .name {
+	margin: 10px 0 0;
+	color: var(--ink);
+}
+.quickPreview .bar {
+	margin: 10px 0 0;
+}
 .homeCapture {
 	margin-top: 26px;
+	margin-bottom: 0;
 }
 .homeCapture .capture {
 	margin: 0;
@@ -2736,7 +2783,8 @@ dialog .bar > input:not([type="checkbox"]) {
 	main {
 		padding: 14px 14px 60px;
 	}
-	.capture {
+	.capture,
+	.captures {
 		margin-bottom: 24px;
 	}
 	.capture input {

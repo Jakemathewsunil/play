@@ -2,6 +2,7 @@ import { Work } from "./work";
 import { useNavigation } from "./navigation";
 import { Capture, Head } from "./ui";
 import { fresh } from "./product";
+import { Quick } from "./quick";
 import { Storage } from "./storage";
 import { Keep } from "./keep";
 import { type Google, Shelf, shelfName } from "./google";
@@ -100,18 +101,25 @@ export function Settings({
 			</aside>
 			<main className={inSettings ? "narrowPage" : "workspace"}>
 				{!inSettings && tab !== "Home" && (
-					<Capture
-						save={async (title) => {
-							const x = {
-								...fresh(
-									"task",
-									new Date().toLocaleDateString("sv-SE", { timeZone: zone }),
-								),
-								title,
-							};
-							await db.save(x.id, JSON.stringify(x));
-						}}
-					/>
+					<div className="captures">
+						<Capture
+							save={async (title) => {
+								const x = {
+									...fresh(
+										"task",
+										new Date().toLocaleDateString("sv-SE", { timeZone: zone }),
+									),
+									title,
+								};
+								await db.save(x.id, JSON.stringify(x));
+							}}
+						/>
+						<Quick
+							zone={zone}
+							half={read("clock", "24") === "12"}
+							save={(x) => db.save(x.id, JSON.stringify(x))}
+						/>
+					</div>
 				)}
 				{inSettings && (
 					<>

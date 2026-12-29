@@ -10,6 +10,8 @@
 | `src/home.tsx`, `src/vision/picture.tsx` | Home and its vision board picture |
 | `src/local.ts`, `src/merge.ts` | Records on the device, syncing and merging |
 | `src/life/sticky.tsx`, `src/life/markdown.tsx` | Important shit: sticky notes and their Markdown |
+| `src/quick.tsx`, `src/sentence.ts` | "Type it out": turns a sentence into a task, event, project or goal |
+| `src/dictate.ts` | Dictation, using the speech recognition built into the browser |
 | `src/account.tsx` | Google sign-in |
 | `src/ics.ts`, `src/google.ts` | Google Calendar reading and its copy on the device |
 | `src/backup.ts`, `src/zip.ts` | Backup and restore |
@@ -26,5 +28,6 @@
 7. **Google events are view only** and live in their own database on the device. Never put them in `rows`. Never put a calendar link in code, logs or errors.
 8. **The greeting name** is stored only on the device (`play.name`).
 9. **Important shit (sticky notes) is saved as `Vision Board`** in the page order, recent pages and `nav/`, because the database does not know its name. `stored` and `loaded` in `src/navigation.tsx` translate. Each note is a `tile` record under the board id ending in `0002`, with whole-number places (x and y 0 to 100, w 12 to 100, h 10 to 100).
+10. **Type it out uses no AI.** `src/sentence.ts` is plain patterns, and nothing saves until the owner confirms the preview. A deadline holds no time, so "by 5 pm Friday" becomes a deadline plus a reminder. Dictation needs `microphone=(self)` in `public/_headers`.
 
 Check every change with `npm test`, `npm run e2e` and `npm run build`.

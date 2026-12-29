@@ -1,3 +1,4 @@
+import { Quick } from "./quick";
 import {
 	ArrowDown,
 	ArrowUp,
@@ -550,12 +551,17 @@ export function Home({ c }: { c: Context }) {
 					{!shown.length && <p>Use Customize to show widgets.</p>}
 				</div>
 			)}
-			<div className="homeCapture">
+			<div className="homeCapture captures">
 				<Capture
 					save={async (title) => {
 						const x = { ...fresh("task", d), title };
 						await c.db.save(x.id, JSON.stringify(x));
 					}}
+				/>
+				<Quick
+					zone={c.zone}
+					half={c.values.get("clock") === "12"}
+					save={(x) => c.db.save(x.id, JSON.stringify(x))}
 				/>
 			</div>
 		</>
