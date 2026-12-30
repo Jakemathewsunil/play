@@ -26,7 +26,6 @@ export const widgets = [
 	"Upcoming",
 	"Projects",
 	"Week",
-	"Actions",
 	"Goals",
 	"Challenges",
 	"Meals",

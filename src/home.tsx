@@ -9,7 +9,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { Checkin, HabitGrid } from "./habits";
 import { address, skills } from "./knowledge/model";
-import { create, rows } from "./life/model";
+import { rows } from "./life/model";
 import { saved } from "./life/saveup";
 import { LifestyleWidget } from "./life/widgets";
 import {
@@ -47,11 +47,10 @@ import {
 	useNarrow,
 } from "./ui";
 import { HomePicture } from "./vision/picture";
-import { challengeStats, checkKey, make, score } from "./vision/model";
+import { challengeStats, checkKey, score } from "./vision/model";
 import { type Context, List, Task } from "./work";
 
 const names: Record<string, string> = {
-	Actions: "Quick actions",
 	Week: "This week",
 	Priorities: "Top priorities",
 	Upcoming: "Coming up",
@@ -177,7 +176,6 @@ export function Home({ c }: { c: Context }) {
 		"Priorities",
 		"Tasks",
 		"Habits",
-		"Actions",
 		"Goals",
 		"Meals",
 	];
@@ -421,14 +419,15 @@ export function Home({ c }: { c: Context }) {
 	}
 	const hour = +c.now.slice(11, 13);
 	const name = localStorage.getItem("play.name");
-	const greeting = `Good ${hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening"}${name ? `, ${name}` : ""}`;
-	const quick: [string, () => void][] = [
-		["Task", () => c.create("task")],
-		["Event", () => c.create("event")],
-		["Spending", () => create(c, "transaction")],
-		["Goal", () => c.edit(make("goal", d))],
-	];
-	const shown = layout.filter((s) => s !== "Actions");
+	const part =
+		hour < 5 || hour >= 21
+			? "night"
+			: hour < 12
+				? "morning"
+				: hour < 18
+					? "afternoon"
+					: "evening";
+	const greeting = `Good ${part}${name ? `, ${name}` : ""}`;
 	const card = (s: string) => (
 		<Card
 			key={s}
@@ -472,18 +471,6 @@ export function Home({ c }: { c: Context }) {
 				}
 				right={
 					<div className="bar quick">
-						{layout.includes("Actions") &&
-							quick.map(([label, run]) => (
-								<button
-									type="button"
-									className="pill"
-									key={label}
-									onClick={run}
-								>
-									<Plus />
-									{label}
-								</button>
-							))}
 						<button
 							type="button"
 							className="pill"
@@ -496,6 +483,19 @@ export function Home({ c }: { c: Context }) {
 					</div>
 				}
 			/>
+			<div className="homeCapture captures">
+				<Capture
+					save={async (title) => {
+						const x = { ...fresh("task", d), title };
+						await c.db.save(x.id, JSON.stringify(x));
+					}}
+				/>
+				<Quick
+					zone={c.zone}
+					half={c.values.get("clock") === "12"}
+					save={(x) => c.db.save(x.id, JSON.stringify(x))}
+				/>
+			</div>
 			{edit ? (
 				<Card title="Choose what Home shows">
 					<div className="bar">
@@ -559,33 +559,20 @@ export function Home({ c }: { c: Context }) {
 				<div className="homeGrid">
 					{small && (
 						<div className="homeSide">
-							{shown.filter((s) => daily.includes(s)).map(card)}
+							{layout.filter((s) => daily.includes(s)).map(card)}
 						</div>
 					)}
 					<div className="homeWide">
-						{shown.filter((s) => wide.includes(s)).map(card)}
+						{layout.filter((s) => wide.includes(s)).map(card)}
 					</div>
 					<div className="homeSide">
-						{shown
+						{layout
 							.filter((s) => !wide.includes(s) && !(small && daily.includes(s)))
 							.map(card)}
 					</div>
-					{!shown.length && <p>Use Customize to show widgets.</p>}
+					{!layout.length && <p>Use Customize to show widgets.</p>}
 				</div>
 			)}
-			<div className="homeCapture captures">
-				<Capture
-					save={async (title) => {
-						const x = { ...fresh("task", d), title };
-						await c.db.save(x.id, JSON.stringify(x));
-					}}
-				/>
-				<Quick
-					zone={c.zone}
-					half={c.values.get("clock") === "12"}
-					save={(x) => c.db.save(x.id, JSON.stringify(x))}
-				/>
-			</div>
 		</>
 	);
 }

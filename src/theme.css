@@ -468,8 +468,7 @@ button.mic[aria-pressed="true"] {
 	margin: 10px 0 0;
 }
 .homeCapture {
-	margin-top: 26px;
-	margin-bottom: 0;
+	margin-bottom: 20px;
 }
 .homeCapture .capture {
 	margin: 0;

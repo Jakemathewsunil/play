@@ -112,6 +112,17 @@ try {
 	await page.screenshot({ path: "artifacts/quickHome.png" });
 	await box.press("Enter");
 	await saved("Event saved");
+	// The boxes sit between the greeting and the widgets.
+	const top = async (s) => (await page.locator(s).first().boundingBox()).y;
+	assert((await top("main h1")) < (await top(".homeCapture")));
+	assert((await top(".homeCapture")) < (await top(".homeGrid")));
+	for (const name of ["Task", "Event", "Spending", "Goal"])
+		assert.equal(await page.locator(".head").getByRole("button", { name, exact: true }).count(), 0);
+	for (const [hour, part] of [["04:59", "night"], ["05:00", "morning"], ["12:00", "afternoon"], ["18:00", "evening"], ["21:00", "night"]]) {
+		await page.clock.setFixedTime(new Date(`2026-12-30T${hour}:00`));
+		await page.reload();
+		await page.getByRole("heading", { level: 1, name: `Good ${part}` }).waitFor();
+	}
 	console.log("Layout, accessibility and Home passed");
 } finally {
 	await browser.close();
