@@ -53,6 +53,79 @@ for (const [text, sort, title, fields] of cases)
 		assert.equal(p.title, title);
 		for (const [k, v] of Object.entries(fields)) assert.deepEqual(p[k], v, k);
 	});
+// Natural ways to say a day. Each row: the phrase, the field it fills, the date.
+const phrases = [
+	["2nd week of January", "start", "2027-01-11"],
+	["january 2nd week", "start", "2027-01-11"],
+	["by the 2nd week of January", "due", "2027-01-14"],
+	["last week of January", "start", "2027-01-25"],
+	["next month 3rd week", "start", "2027-01-18"],
+	["14 days later", "start", "2027-01-12"],
+	["2 weeks from now", "start", "2027-01-12"],
+	["a month later", "start", "2027-01-29"],
+	["after a couple of weeks", "start", "2027-01-12"],
+	["in 2-3 weeks", "start", "2027-01-19"],
+	["in two weeks' time", "start", "2027-01-12"],
+	["in a fortnight", "start", "2027-01-12"],
+	["in 3 working days", "start", "2027-01-01"],
+	["within 2 weeks", "due", "2027-01-12"],
+	["in the next 10 days", "due", "2027-01-08"],
+	["due in 2 weeks", "due", "2027-01-12"],
+	["2 weeks from tomorrow", "start", "2027-01-13"],
+	["a week from friday", "start", "2027-01-08"],
+	["3 days before 20 January", "start", "2027-01-17"],
+	["the day after 5 January", "start", "2027-01-06"],
+	["the day after tomorrow", "start", "2026-12-31"],
+	["first monday of january", "start", "2027-01-04"],
+	["last friday of the month", "start", "2027-01-29"],
+	["15th of next month", "start", "2027-01-15"],
+	["next month on the 15th", "start", "2027-01-15"],
+	["week after next", "start", "2027-01-11"],
+	["next to next week", "start", "2027-01-11"],
+	["friday next week", "start", "2027-01-08"],
+	["next week on friday", "start", "2027-01-08"],
+	["friday 8 january", "start", "2027-01-08"],
+	["monday the 11th", "start", "2027-01-11"],
+	["week of 13 January", "start", "2027-01-11"],
+	["beginning of february", "start", "2027-02-01"],
+	["mid january", "start", "2027-01-15"],
+	["late february", "start", "2027-02-21"],
+	["next january", "due", "2027-01-31"],
+	["5 march next year", "start", "2027-03-05"],
+	["by eod friday", "due", "2027-01-01"],
+	["by month end", "due", "2026-12-31"],
+	["sometime next week", "start", "2027-01-04"],
+	["after friday", "start", "2027-01-02"],
+];
+for (const [phrase, field, date] of phrases)
+	test(`phrase: ${phrase}`, () => {
+		const p = understand(`message the company ${phrase}`, now);
+		assert.equal(p[field], date);
+		assert.equal(p[field === "due" ? "start" : "due"], "");
+		assert.equal(p.title, "Message the company");
+	});
+test("phrases for hours, repeats, goals and events", () => {
+	const later = understand("call mum 2 hours later", now);
+	assert.deepEqual([later.title, later.start, later.time], ["Call mum", "2026-12-29", "17:00"]);
+	const other = understand("water plants on alternate days", now);
+	assert.deepEqual([other.title, other.interval, other.unit], ["Water plants", 2, "Daily"]);
+	assert.equal(understand("clean fridge every fortnight", now).unit, "Weekly");
+	assert.equal(understand("goal: run a marathon 6 months from now", now).end, "2027-06-29");
+	const met = understand("meeting with Asha 2 weeks from now at 4 pm", now);
+	assert.deepEqual([met.sort, met.start, met.time], ["event", "2027-01-12", "16:00"]);
+});
+test("a week already begun starts today, and a finished one is next year's", () => {
+	const at = (day) => understand("pay 2nd week of January", `${day}T10:00`).start;
+	assert.equal(at("2027-01-13"), "2027-01-13");
+	assert.equal(at("2027-01-15"), "2028-01-10");
+});
+test("words that only look like the new phrases stay", () => {
+	for (const text of ["First week may be hard", "This may be wrong", "Read 2 weeks notice", "Mid year review"]) {
+		const p = understand(text, now);
+		assert.deepEqual([p.title, p.start, p.due], [text, "", ""]);
+	}
+	assert.equal(understand("rest for 2 weeks from 5 January", now).start, "2027-01-05");
+});
 test("a chosen type wins, and only a type gives no title", () => {
 	const p = understand("meeting with bank", now, "event");
 	assert.equal(p.sort, "event");
@@ -65,7 +138,7 @@ test("the cloud accepts every record, whichever type is chosen", async () => {
 	const { uid, sql, transfer } = await fixture();
 	await sql.exec(`set test.uid='${uid}'`);
 	const db = new Local("sentences");
-	for (const [text] of cases)
+	for (const text of [...cases.map((c) => c[0]), ...phrases.map((p) => `message ${p[0]}`)])
 		for (const sort of sorts) {
 			const x = record(understand(text, now, sort), now.slice(0, 10));
 			assert.equal(x.kind, sort);
